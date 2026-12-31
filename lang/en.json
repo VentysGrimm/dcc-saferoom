@@ -1,5 +1,8 @@
 {
   "DCCSafeRoom": {
-    "Title": "Safe Room & Personal Space"
+    "Title": "Safe Room & Personal Space",
+    "PersonalSpace": "Personal Space",
+    "UpgradeTickets": "Personal Space Upgrade Tickets",
+    "MerchantStock": "Merchant Stock"
   }
 }

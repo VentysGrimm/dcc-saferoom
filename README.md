@@ -1,26 +1,37 @@
 # DCC Safe Room & Personal Space
 
-Unofficial fan-made Foundry VTT v14 module for GM-assisted management of Safe Rooms and crawler Personal Spaces.
+Foundry VTT v14 module for GM-assisted Safe Room and Personal Space management in the Dungeon Crawler Carl system.
 
-## Project direction
-- Foundry VTT v14, system-agnostic integration.
-- GM manages shared Safe Room configuration and approves player upgrade requests.
-- Each Foundry user has a Personal Space record; module-managed resources are not synchronized to Actor inventories.
-- Rulebook-backed features are distinguished from GM-defined campaign options. The core rulebook does not provide a universal price list or complete room/upgrade catalog, so costs and effects remain configurable.
+## v0.2.0
+- Personal Space progression records, rooms, installations and crafting tables.
+- Configurable upgrade catalog, Floor gates, coupon / gold / ticket costs and GM approval.
+- DCC System AI Merchant & Shop Manager integration: browse shared merchant stock and record crawler purchases through the published `game.dccSystemAI.merchants` API.
+- Loot Forge ticket integration through the System AI Loot Board: imported Personal Space Upgrade Tickets can be redeemed into a Personal Space ticket balance.
+- Per-player resource ledgers and purchase / redemption audit records.
+- Existing Safe Room facilities and player request workflow retained.
 
-## Roadmap
-1. Safe Room dashboard, facilities, floor and GM notes.
-2. Personal Space access, rooms, furniture and specialized equipment.
-3. Gold and coupon ledgers with approval-time validation.
-4. Upgrade catalog and player request / GM approval workflow.
-5. Crafting-table records and upgrade tracking.
-6. Optional communal spaces, Safe Room safety rules and floor-specific timers.
+## Integrations
+### DCC System AI
+Requires the optional `dcc-systemai` module to be enabled for merchant and Loot Board integration. Merchant transactions use `game.dccSystemAI.merchants.recordPurchase(shopId, data)`; ticket redemption uses `game.dccSystemAI.loot.getRecords()` and `award(recordId, actorId)`.
 
-## Development
-Targets Foundry VTT v14 ApplicationV2 and avoids assumptions about a specific DCC system ID or Actor schema. Validate in a live v14 world before production use.
+System AI deliberately does not modify the DCC Actor's gold field. The module preserves this behavior: the merchant purchase is recorded and the upgrade installed, but the GM must apply the gold deduction using the DCC system's normal procedure.
+
+### DCC Loot Forge
+Loot Forge remains optional and communicates through System AI's existing `game.dccSystemAI.loot.importLootForgeResult({items, source, floor})` bridge. Records whose name/category/description identify them as Personal Space upgrade tickets are listed in the Safe Room manager. Redeeming a ticket marks the Loot Board record awarded and adds ticket credits to the selected Personal Space. Ticket records are deduplicated by source loot record ID.
+
+## Rules and GM configuration
+The tabletop core rulebook references Personal Spaces, furniture, specialized equipment, Bopcas and coupon types but does not provide a complete universal price list or comprehensive upgrade catalog. Upgrade costs, floor gates and effects therefore remain configurable and GM adjudicated. The Personal Space unlock floor defaults to 3 and can be changed by the GM.
 
 ## Install
-Use the manifest URL in Foundry's Install Module dialog, or clone this repository into `Data/modules/dcc-saferoom`.
+Install this repository as `Data/modules/dcc-saferoom` or use the manifest:
+`https://raw.githubusercontent.com/VentysGrimm/dcc-saferoom/main/module.json`
 
-## Intellectual property
+Enable the Dungeon Crawler Carl game system (2.0.0+) and this module. Enable DCC System AI for merchant and Loot Forge integration.
+
+## Limitations
+- Currency is not automatically changed on Actor Sheets; apply gold deductions through the DCC system's supported procedures.
+- This build is not yet verified in a live Foundry v14 world.
+- Merchant purchase records and Personal Space installations are persisted separately; if a world save fails between operations, the GM should reconcile the transaction history.
+- Ticket matching uses identifying text in Loot Board name/category/description/source. Configure Loot Forge ticket output with an explicit Personal Space Upgrade Ticket name or category.
+
 Unofficial fan-made utility; not affiliated with or endorsed by the Dungeon Crawler Carl rights holders. Users must supply their own legally obtained rulebook.

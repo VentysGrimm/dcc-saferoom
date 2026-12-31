@@ -1,13 +1,49 @@
 {
   "id": "dcc-saferoom",
   "title": "DCC Safe Room & Personal Space",
-  "description": "GM-assisted Safe Room and Personal Space management for Foundry VTT v14.",
-  "version": "0.1.0",
-  "compatibility": {"minimum": "14", "verified": "14"},
-  "authors": [{"name": "VentysGrimm"}],
-  "esmodules": ["scripts/main.js"],
-  "styles": ["styles/saferoom.css"],
-  "languages": [{"lang": "en", "name": "English", "path": "lang/en.json"}],
+  "description": "GM-assisted Safe Room and Personal Space management with System AI merchant and Loot Forge ticket integration for Foundry VTT v14.",
+  "version": "0.2.0",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14",
+    "maximum": "14"
+  },
+  "authors": [
+    {
+      "name": "VentysGrimm"
+    }
+  ],
+  "esmodules": [
+    "scripts/main.js"
+  ],
+  "styles": [
+    "styles/saferoom.css"
+  ],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
+  ],
+  "relationships": {
+    "systems": [
+      {
+        "id": "dungeon-crawler-carl",
+        "type": "system",
+        "compatibility": {
+          "minimum": "2.0.0",
+          "verified": "2.0.0"
+        }
+      }
+    ],
+    "recommends": [
+      {
+        "id": "dcc-systemai",
+        "type": "module"
+      }
+    ]
+  },
   "url": "https://github.com/VentysGrimm/dcc-saferoom",
   "manifest": "https://raw.githubusercontent.com/VentysGrimm/dcc-saferoom/main/module.json",
   "download": "https://github.com/VentysGrimm/dcc-saferoom/releases/latest/download/dcc-saferoom.zip"
