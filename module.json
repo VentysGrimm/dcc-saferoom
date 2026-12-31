@@ -1,0 +1,31 @@
+{
+  "id": "dcc-saferoom",
+  "title": "DCC Safe Room & Personal Space",
+  "description": "GM-assisted Safe Room and Personal Space management for Foundry VTT v14.",
+  "version": "0.1.0",
+  "compatibility": {
+    "minimum": "14",
+    "verified": "14"
+  },
+  "authors": [
+    {
+      "name": "VentysGrimm"
+    }
+  ],
+  "esmodules": [
+    "scripts/main.js"
+  ],
+  "styles": [
+    "styles/saferoom.css"
+  ],
+  "languages": [
+    {
+      "lang": "en",
+      "name": "English",
+      "path": "lang/en.json"
+    }
+  ],
+  "url": "https://github.com/VentysGrimm/dcc-saferoom",
+  "manifest": "https://raw.githubusercontent.com/VentysGrimm/dcc-saferoom/main/module.json",
+  "download": "https://github.com/VentysGrimm/dcc-saferoom/releases/latest/download/dcc-saferoom.zip"
+}
