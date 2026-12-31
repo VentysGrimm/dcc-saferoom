@@ -2,6 +2,13 @@
 
 Foundry VTT v14 module for GM-assisted Safe Room and Personal Space management in the Dungeon Crawler Carl system.
 
+## v0.4.0
+- Added an Actor-analysis and character-build rules engine in `scripts/character-engine.js`.
+- Reads class, race, class type and specialization from configurable Actor data paths; returns exact/possible premade matches and flags uncertain matches for GM review.
+- Includes a structured starter reference index of premade race/class archetypes and trait tags used to generate Personal Space facility proposals.
+- Adds custom Race (25 BP) and Class (30 BP) build validation, separate budgets, detriment cap (5 extra BP), tier costs, and Class Passive Skill cap (5).
+- Generated facilities are proposals only; they do not grant character abilities or install upgrades automatically.
+
 ## v0.3.0
 - Class/race-aware room and upgrade recommendations based on the core rulebook's character creation section.
 - Class and race profile fields; recommendations cover arcane crafting, alchemy, smithing, sapper workshops, tattoo artistry, performance, shrines, druidic gardens, martial training, stealth, commerce, necromancy and ancestry-specific habitats.
@@ -41,3 +48,7 @@ Enable the Dungeon Crawler Carl game system (2.0.0+) and this module. Enable DCC
 - Ticket matching uses identifying text in Loot Board name/category/description/source. Configure Loot Forge ticket output with an explicit Personal Space Upgrade Ticket name or category.
 
 Unofficial fan-made utility; not affiliated with or endorsed by the Dungeon Crawler Carl rights holders. Users must supply their own legally obtained rulebook.
+
+
+## Character rules engine (v0.4.0)
+The rules engine exposes `game.dccSafeRoom.characterBuilder` with `analyze(actor)`, `validateBuild(build, type)`, `rules`, `benefits`, `detriments`, and `database`. Actor data paths default to `system.class`, `system.race`, `system.classType`, and `system.specialization`; worlds using a different DCC system schema should set `game.settings.set('dcc-saferoom', 'actorFieldPaths', {class: '...', race: '...', classType: '...', specialization: '...'})` to the actual dot paths. This release provides the engine/API foundation; a full visual builder and direct character-sheet presentation are not yet included. The premade index is a starter matching reference, not a complete transcription of every published option.
