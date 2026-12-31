@@ -61,7 +61,9 @@ function migrate(d) {
   d.schemaVersion=3;
   d.campaign={...base.campaign,...(d.campaign??{})};
   d.safeRoom={...base.safeRoom,...(d.safeRoom??{})};
-  d.players??={}; d.requests??=[]; d.audit??=[]; d.catalog??=base.catalog; d.redeemedTicketIds??=[];
+  d.players??={}; d.requests??=[]; d.audit??=[]; d.catalog??=base.catalog;
+  for(const item of base.catalog)if(!d.catalog.some(existing=>existing.id===item.id))d.catalog.push(deep(item));
+  d.redeemedTicketIds??=[];
   for(const [id,s] of Object.entries(d.players)) {
     s.ownerId??=id; s.profile={className:"",raceName:"",notes:"",...(s.profile??{})}; s.rooms??=[]; s.installations??=[]; s.craftingTables??=[]; s.tickets??=[];
     s.resources={gold:0,personalSpaceCoupons:0,roomCoupons:0,craftingTableUpgradeCoupons:0,personalSpaceUpgradeTickets:0,...(s.resources??{})};
@@ -162,7 +164,8 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
     const d=data(),s=spaceFor(d);
     if(!s.unlocked&&!game.user.isGM)return ui.notifications.warn("Your Personal Space is locked.");
     const fd=new FormData(target.closest("form"));
-    s.name=String(fd.get("personalName")||"Personal Space");s.description=String(fd.get("personalDescription")||"");s.profile={className:String(fd.get("className")||"").trim(),raceName:String(fd.get("raceName")||"").trim(),notes:String(fd.get("profileNotes")||"").trim()};
+    if(fd.has("personalName"))s.name=String(fd.get("personalName")||"Personal Space");if(fd.has("personalDescription"))s.description=String(fd.get("personalDescription")||"");
+    if(fd.has("className")||fd.has("raceName")||fd.has("profileNotes"))s.profile={className:String(fd.get("className")??s.profile.className).trim(),raceName:String(fd.get("raceName")??s.profile.raceName).trim(),notes:String(fd.get("profileNotes")??s.profile.notes).trim()};
     await save(d);ui.notifications.info("Personal Space saved.");this.render({force:true});
   }
   async unlockSpace(event,target){
