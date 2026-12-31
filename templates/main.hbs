@@ -1,6 +1,6 @@
 <div class="dccsr-shell">
   <header class="dccsr-header"><div><div class="dccsr-muted">DUNGEON CRAWLER CARL · CAMPAIGN MANAGEMENT</div><h1>Safe Room &amp; Personal Space</h1><p>Floor {{floor}} · {{safeRoom.name}}</p></div><div class="dccsr-status">{{#if systemAIActive}}System AI connected{{else}}System AI not detected{{/if}}</div></header>
-  <nav class="dccsr-tabs"><button data-tab="safe" class="active">Safe Room</button><button data-tab="personal">Personal Space</button><button data-tab="catalog">Upgrades</button>{{#if isGM}}<button data-tab="merchants">Merchant Stock</button><button data-tab="tickets">Upgrade Tickets</button><button data-tab="requests">Approval Queue</button><button data-tab="players">Players &amp; Resources</button>{{/if}}</nav>
+  <nav class="dccsr-tabs"><button data-tab="safe" class="active">Safe Room</button><button data-tab="personal">Personal Space</button><button data-tab="catalog">Upgrades</button><button data-tab="character">Character Analysis</button><button data-tab="builder">Custom Build Lab</button>{{#if isGM}}<button data-tab="merchants">Merchant Stock</button><button data-tab="tickets">Upgrade Tickets</button><button data-tab="requests">Approval Queue</button><button data-tab="players">Players &amp; Resources</button>{{/if}}</nav>
   <section data-panel="safe" class="dccsr-panel">
     <article class="dccsr-card"><h2>Shared Safe Room</h2>{{#if isGM}}<form><label>Safe Room name<input name="safeRoomName" value="{{safeRoom.name}}"></label><div class="dccsr-grid"><label>Current Floor<input name="floor" type="number" min="1" value="{{floor}}"></label><label>Personal Space unlock Floor<input name="unlockFloor" type="number" min="1" value="{{campaign.personalSpaceUnlockFloor}}"></label></div><label>GM notes<textarea name="safeRoomNotes">{{safeRoom.gmNotes}}</textarea></label><button class="primary" data-action="saveSafeRoom">Save Safe Room</button></form>{{else}}<p>{{safeRoom.name}} · Floor {{floor}}</p>{{/if}}</article>
     <article class="dccsr-card"><h2>Facilities</h2><ul class="dccsr-list">{{#each safeRoom.facilities as |f|}}<li><div><strong>{{f.name}}</strong><small class="dccsr-muted">{{f.notes}}</small></div></li>{{/each}}</ul>{{#if isGM}}<button data-action="addFacility">Add facility</button>{{/if}}</article>
@@ -11,6 +11,31 @@
     <article class="dccsr-card"><h2>Rooms &amp; facilities</h2><ul class="dccsr-list">{{#each personal.rooms as |room|}}<li><div><strong>{{room.name}}</strong><small class="dccsr-muted">{{room.roomType}} · Level {{room.level}}</small></div></li>{{/each}}</ul></article>
     <article class="dccsr-card"><h2>Crafting tables</h2><ul class="dccsr-list">{{#each personal.craftingTables as |table|}}<li><div><strong>{{table.name}}</strong><small class="dccsr-muted">{{table.tableType}} · Table Level {{table.tableLevel}} · {{table.upgrades.length}} upgrades</small></div></li>{{/each}}</ul></article>
     <article class="dccsr-card"><h2>Other installations</h2><ul class="dccsr-list">{{#each personal.installations as |item|}}<li><div><strong>{{item.name}}</strong><small class="dccsr-muted">{{item.category}} · {{item.source}}</small></div></li>{{/each}}</ul></article>
+  </section>
+  <section data-panel="character" class="dccsr-panel" hidden>
+    <article class="dccsr-card"><h2>Actor Sheet Analysis</h2>
+      <p class="dccsr-muted">Reads the selected PC Actor's class and race fields. The selected Actor is analyzed against the premade reference index; uncertain matches require GM review.</p>
+      <label>Character Actor<select data-character-actor><option value="">Automatic: assigned character / controlled token</option>{{#each characterActors as |actor|}}<option value="{{actor.id}}" {{#if actor.selected}}selected{{/if}}>{{actor.name}}</option>{{/each}}</select></label>
+      {{#if actorAnalysis}}
+        <div class="dccsr-grid"><div>Actor: <strong>{{actorAnalysis.actorName}}</strong></div><div>Class field: <strong>{{actorAnalysis.detected.class}}</strong></div><div>Race field: <strong>{{actorAnalysis.detected.race}}</strong></div><div>Class match: <strong>{{actorAnalysis.characterClass.name}}</strong></div><div>Race match: <strong>{{actorAnalysis.race.name}}</strong></div></div>
+        {{#if actorAnalysis.needsReview}}<p class="dccsr-warning">One or more class/race fields could not be matched. Review Actor field paths and the premade database.</p>{{/if}}
+        <h3>Generated Personal Space proposals</h3><ul class="dccsr-list">{{#each actorAnalysis.proposals as |proposal|}}<li><div><strong>{{proposal.name}}</strong><small>{{proposal.reason}} · GM approval required</small></div></li>{{else}}<li>No trait-based facility proposals were generated.</li>{{/each}}</ul>
+      {{else}}<p>No eligible PC Actor found. Assign a character to your user or select a controlled PC token.</p>{{/if}}
+    </article>
+  </section>
+  <section data-panel="builder" class="dccsr-panel" hidden>
+    <article class="dccsr-card"><h2>Custom Race / Class Build Validator</h2>
+      <p class="dccsr-muted">Uses the rulebook build budgets: Race 25 BP, Class 30 BP; detriments may add up to 5 BP per build. Benefits and detriments are entered as JSON arrays so each entry can include a point cost and optional Passive Skill rank count.</p>
+      <div class="dccsr-grid"><div>Race budget: <strong>{{buildRules.racePoints}} BP</strong></div><div>Class budget: <strong>{{buildRules.classPoints}} BP</strong></div><div>Detriment bonus cap: <strong>{{buildRules.maxDetrimentPoints}} BP</strong></div><div>Class Passive Skill cap: <strong>{{buildRules.passiveSkillClassCap}} BP</strong></div></div>
+      <form data-build-form>
+        <label>Build type<select name="buildType"><option value="race">Race</option><option value="class">Class</option></select></label>
+        <label>Benefits JSON<textarea name="benefitsJson" rows="5">[{"label":"Example benefit","points":2}]</textarea></label>
+        <label>Detriments JSON<textarea name="detrimentsJson" rows="4">[]</textarea></label>
+        <button class="primary" type="submit" data-action="validateCharacterBuild">Validate Build</button>
+      </form>
+      <pre data-build-result class="dccsr-build-result">Validation results will appear here.</pre>
+    </article>
+    <article class="dccsr-card"><h2>Reference Cost Tiers</h2><ul class="dccsr-list">{{#each buildBenefits as |benefit|}}<li><div><strong>{{benefit.label}}</strong><small>{{benefit.tier}} · {{benefit.points}} BP</small></div></li>{{/each}}</ul><h3>Detriment examples</h3><ul class="dccsr-list">{{#each buildDetriments as |detriment|}}<li><div><strong>{{detriment.label}}</strong><small>{{detriment.tier}} · {{detriment.points}} BP</small></div></li>{{/each}}</ul></article>
   </section>
   <section data-panel="catalog" class="dccsr-panel" hidden><article class="dccsr-card"><div class="dccsr-card-head"><h2>Personal Space upgrade catalog</h2>{{#if isGM}}<button data-action="addCatalogItem">Add catalog item</button>{{/if}}</div><p class="dccsr-muted">Catalog prices and floor availability are GM-configurable. Merchant stock and tickets are integrated through System AI.</p><ul class="dccsr-list">{{#each catalog as |item|}}<li><div><strong>{{item.name}}</strong><small class="dccsr-muted">{{item.category}} · {{item.description}}</small><small class="dccsr-muted">Floor {{item.minFloor}}+ · {{item.costGold}} gold · {{item.costTickets}} tickets{{#if item.costCoupons}} · {{item.costCoupons}} coupons{{/if}}</small></div><button data-action="requestUpgrade" data-id="{{item.id}}" {{#unless ../personalUnlocked}}disabled{{/unless}}>Request</button></li>{{/each}}</ul></article></section>
   {{#if isGM}}
