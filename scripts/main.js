@@ -14,12 +14,39 @@ function defaultCatalog() {
     {id:"table-sapper",name:"Sapper's Table",kind:"table",category:"Crafting Table",tableType:"sapper",description:"Specialized explosives, traps and poisons table.",costGold:0,costTickets:0,costCoupons:0,couponField:"craftingTableUpgradeCoupons",minFloor:4,enabled:true},
     {id:"table-armorer",name:"Armorer's Table",kind:"table",category:"Crafting Table",tableType:"armorer",description:"Specialized armor crafting and modification table.",costGold:0,costTickets:0,costCoupons:0,couponField:"craftingTableUpgradeCoupons",minFloor:4,enabled:true},
     {id:"furniture",name:"Furniture / specialized equipment",kind:"installation",category:"Furnishing",description:"GM-defined furnishing or equipment.",costGold:0,costTickets:0,costCoupons:0,couponField:"",minFloor:3,enabled:true},
-    {id:"table-upgrade",name:"Crafting Table Upgrade",kind:"tableUpgrade",category:"Crafting Table",description:"GM records the table upgrade and its effect.",costGold:0,costTickets:0,costCoupons:1,couponField:"craftingTableUpgradeCoupons",minFloor:4,enabled:true}
+    {id:"table-upgrade",name:"Crafting Table Upgrade",kind:"tableUpgrade",category:"Crafting Table",description:"GM records the table upgrade and its effect.",costGold:0,costTickets:0,costCoupons:1,couponField:"craftingTableUpgradeCoupons",minFloor:4,enabled:true},
+{"id":"classrace-arcane-lab","name":"Arcanist Atelier","kind":"room","category":"Arcane Crafting","description":"Magical item workshop and recipe archive.","classTags":["arcanist","mage"],"raceTags":[],"costGold":0,"costTickets":0,"costCoupons":0,"couponField":"roomCoupons","minFloor":4,"enabled":true,"recommendationOnly":true},
+{"id":"classrace-alchemy-lab","name":"Alchemy Laboratory","kind":"room","category":"Alchemy","description":"Ventilated potion, poison and infusion laboratory.","classTags":["alchemist","arcanist","mage"],"raceTags":[],"costGold":0,"costTickets":0,"costCoupons":0,"couponField":"roomCoupons","minFloor":4,"enabled":true,"recommendationOnly":true},
+{"id":"classrace-smithy","name":"Smithy & Magical Forge","kind":"room","category":"Smithing","description":"Forge, anvil and heat-resistant fabrication area.","classTags":["infernocrafter","fighter","barbarian"],"raceTags":["igneous"],"costGold":0,"costTickets":0,"costCoupons":0,"couponField":"roomCoupons","minFloor":4,"enabled":true,"recommendationOnly":true},
+{"id":"classrace-sapper","name":"Sapper Workshop","kind":"room","category":"Explosives & Traps","description":"Trap assembly, blast-rated storage and demolition range.","classTags":["rogue","fighter"],"raceTags":["hobgoblin"],"costGold":0,"costTickets":0,"costCoupons":0,"couponField":"roomCoupons","minFloor":4,"enabled":true,"recommendationOnly":true},
+{"id":"classrace-tattoo","name":"Tattoo & Inscription Studio","kind":"room","category":"Arcane Artistry","description":"Tattoo chair, inks, stencils and calligraphy workspace.","classTags":["prison tattoo artist","arcanist","mage"],"raceTags":[],"costGold":0,"costTickets":0,"costCoupons":0,"couponField":"roomCoupons","minFloor":4,"enabled":true,"recommendationOnly":true},
+{"id":"classrace-performance","name":"Performance Hall","kind":"room","category":"Performance","description":"Practice stage, acoustics and instrument storage.","classTags":["bard","merchant"],"raceTags":["arachnid","cat girl/cat boy","pterolykos","skyfowl"],"costGold":0,"costTickets":0,"costCoupons":0,"couponField":"roomCoupons","minFloor":3,"enabled":true,"recommendationOnly":true},
+{"id":"classrace-shrine","name":"Personal Shrine","kind":"room","category":"Devotion","description":"Deity-specific shrine for daily offerings and prayer.","classTags":["cleric","paladin"],"raceTags":["changbi demon"],"costGold":0,"costTickets":0,"costCoupons":0,"couponField":"roomCoupons","minFloor":3,"enabled":true,"recommendationOnly":true},
+{"id":"classrace-greenhouse","name":"Greenhouse & Apothecary Garden","kind":"room","category":"Nature","description":"Cultivation beds and botanical reagent storage.","classTags":["druid","alchemist"],"raceTags":[],"costGold":0,"costTickets":0,"costCoupons":0,"couponField":"roomCoupons","minFloor":3,"enabled":true,"recommendationOnly":true},
+{"id":"classrace-dojo","name":"Dojo & Sparring Floor","kind":"room","category":"Martial Training","description":"Practice dummies, padded flooring and weapon racks.","classTags":["monk","fighter","barbarian","paladin"],"raceTags":["amazonian","cat","changbi demon"],"costGold":0,"costTickets":0,"costCoupons":0,"couponField":"roomCoupons","minFloor":3,"enabled":true,"recommendationOnly":true},
+{"id":"classrace-library","name":"Arcane Library","kind":"room","category":"Research","description":"Spellbook, lore, recipe and research archive.","classTags":["mage","arcanist","cleric","druid"],"raceTags":[],"costGold":0,"costTickets":0,"costCoupons":0,"couponField":"roomCoupons","minFloor":3,"enabled":true,"recommendationOnly":true},
+{"id":"classrace-hideout","name":"Infiltration & Lockwork Den","kind":"room","category":"Stealth","description":"Disguise station, lockwork bench and hidden compartments.","classTags":["rogue","merchant"],"raceTags":["changeling","arachnid","pocket kuma"],"costGold":0,"costTickets":0,"costCoupons":0,"couponField":"roomCoupons","minFloor":3,"enabled":true,"recommendationOnly":true},
+{"id":"classrace-counting","name":"Merchant Counting Room","kind":"room","category":"Commerce","description":"Ledger desk, strongbox and negotiation space.","classTags":["merchant","bard"],"raceTags":["caprid"],"costGold":0,"costTickets":0,"costCoupons":0,"couponField":"roomCoupons","minFloor":3,"enabled":true,"recommendationOnly":true},
+{"id":"classrace-reliquary","name":"Necromantic Reliquary","kind":"room","category":"Necromancy","description":"Controlled space for death magic and spirit research.","classTags":["necromancer","mage"],"raceTags":["changbi demon"],"costGold":0,"costTickets":0,"costCoupons":0,"couponField":"roomCoupons","minFloor":4,"enabled":true,"recommendationOnly":true},
+{"id":"classrace-aerie","name":"Flight Loft & Aerie","kind":"room","category":"Flight","description":"High ceilings, launch platform and roosting ledges.","classTags":["bard","druid","fighter"],"raceTags":["skyfowl","pterolykos"],"costGold":0,"costTickets":0,"costCoupons":0,"couponField":"roomCoupons","minFloor":3,"enabled":true,"recommendationOnly":true},
+{"id":"classrace-silk","name":"Silkweaver's Loft","kind":"room","category":"Arachnid Craft","description":"Ceiling anchors, silk loom and web practice area.","classTags":["bard","rogue"],"raceTags":["arachnid"],"costGold":0,"costTickets":0,"costCoupons":0,"couponField":"roomCoupons","minFloor":3,"enabled":true,"recommendationOnly":true},
+{"id":"classrace-pool","name":"Aquatic Habitat","kind":"room","category":"Aquatic","description":"Deep-water pool and submerged storage.","classTags":["druid","fighter"],"raceTags":["crocodilian","fathom dwarf"],"costGold":0,"costTickets":0,"costCoupons":0,"couponField":"roomCoupons","minFloor":3,"enabled":true,"recommendationOnly":true},
+{"id":"classrace-vertical","name":"Vertical Agility Course","kind":"room","category":"Agility","description":"Wall runs, ceiling routes and compact obstacle course.","classTags":["rogue","monk"],"raceTags":["pocket kuma","cat"],"costGold":0,"costTickets":0,"costCoupons":0,"couponField":"roomCoupons","minFloor":3,"enabled":true,"recommendationOnly":true},
+{"id":"classrace-ice","name":"Cryogenic Practice Chamber","kind":"room","category":"Cold Magic","description":"Temperature-controlled frost magic chamber.","classTags":["mage","cleric"],"raceTags":["frost maiden"],"costGold":0,"costTickets":0,"costCoupons":0,"couponField":"roomCoupons","minFloor":4,"enabled":true,"recommendationOnly":true},
+{"id":"classrace-forge","name":"Heatproof Foundry Annex","kind":"room","category":"Fire Craft","description":"Heatproof chamber for fire magic and thermal crafting.","classTags":["arcanist","fighter"],"raceTags":["igneous"],"costGold":0,"costTickets":0,"costCoupons":0,"couponField":"roomCoupons","minFloor":4,"enabled":true,"recommendationOnly":true},
+{"id":"classrace-chain","name":"Chain Weapon Range","kind":"room","category":"Weapon Training","description":"Anchored chain lanes and moving targets.","classTags":["fighter","rogue","barbarian"],"raceTags":["changbi demon"],"costGold":0,"costTickets":0,"costCoupons":0,"couponField":"roomCoupons","minFloor":3,"enabled":true,"recommendationOnly":true},
+{"id":"classrace-alchemy-table","name":"Alchemy Table","kind":"table","category":"Crafting Table","tableType":"Crafting Table","description":"Alchemy workbench for potions, poisons and infusion.","classTags":["alchemist","arcanist"],"raceTags":[],"costGold":0,"costTickets":0,"costCoupons":0,"couponField":"craftingTableUpgradeCoupons","minFloor":4,"enabled":true,"recommendationOnly":true},
+{"id":"classrace-arcanist-table","name":"Arcanist Table","kind":"table","category":"Crafting Table","tableType":"Crafting Table","description":"Arcane crafting station for magical items and recipes.","classTags":["arcanist","mage"],"raceTags":[],"costGold":0,"costTickets":0,"costCoupons":0,"couponField":"craftingTableUpgradeCoupons","minFloor":4,"enabled":true,"recommendationOnly":true},
+{"id":"classrace-smithing-table","name":"Smithing Table","kind":"table","category":"Crafting Table","tableType":"Crafting Table","description":"Forge table for smithing and fire-based item work.","classTags":["infernocrafter","fighter"],"raceTags":["igneous"],"costGold":0,"costTickets":0,"costCoupons":0,"couponField":"craftingTableUpgradeCoupons","minFloor":4,"enabled":true,"recommendationOnly":true},
+{"id":"classrace-tattoo-chair","name":"Tattoo Chair","kind":"table","category":"Crafting Table","tableType":"Crafting Table","description":"Chair for functional magical tattoos and inscription work.","classTags":["prison tattoo artist","arcanist"],"raceTags":[],"costGold":0,"costTickets":0,"costCoupons":0,"couponField":"craftingTableUpgradeCoupons","minFloor":4,"enabled":true,"recommendationOnly":true},
+{"id":"classrace-sapper-table","name":"Hobgoblin Sapper Workshop","kind":"table","category":"Crafting Table","tableType":"Crafting Table","description":"Specialized trap and explosive workshop access.","classTags":["rogue","fighter"],"raceTags":["hobgoblin"],"costGold":0,"costTickets":0,"costCoupons":0,"couponField":"craftingTableUpgradeCoupons","minFloor":4,"enabled":true,"recommendationOnly":true},
+{"id":"classrace-racial-fixtures","name":"Race-Adapted Furnishings","kind":"installation","category":"Ancestry Support","description":"Adjustable fixtures, access routes and environmental supports.","classTags":[],"raceTags":["arachnid","amazonian","cat","cat girl/cat boy","crocodilian","pocket kuma","pterolykos","skyfowl","igneous"],"costGold":0,"costTickets":0,"costCoupons":0,"couponField":"roomCoupons","minFloor":3,"enabled":true,"recommendationOnly":true},
+{"id":"classrace-class-archive","name":"Class Archive & Recipe Index","kind":"installation","category":"Research","description":"Organized class manuals, recipes, spell notes and training records.","classTags":["arcanist","mage","cleric","druid"],"raceTags":[],"costGold":0,"costTickets":0,"costCoupons":0,"couponField":"roomCoupons","minFloor":3,"enabled":true,"recommendationOnly":true}
   ];
 }
 function defaults() {
   return {
-    schemaVersion:2,
+    schemaVersion:3,
     campaign:{floor:1,safeRoomName:"Current Safe Room",personalSpaceUnlockFloor:3},
     safeRoom:{name:"Current Safe Room",gmNotes:"",facilities:[
       {id:foundry.utils.randomID(),name:"Bopca food service",notes:"GM-configured service."},
@@ -31,12 +58,12 @@ function defaults() {
 }
 function migrate(d) {
   const base=defaults();
-  d.schemaVersion=2;
+  d.schemaVersion=3;
   d.campaign={...base.campaign,...(d.campaign??{})};
   d.safeRoom={...base.safeRoom,...(d.safeRoom??{})};
   d.players??={}; d.requests??=[]; d.audit??=[]; d.catalog??=base.catalog; d.redeemedTicketIds??=[];
   for(const [id,s] of Object.entries(d.players)) {
-    s.ownerId??=id; s.rooms??=[]; s.installations??=[]; s.craftingTables??=[]; s.tickets??=[];
+    s.ownerId??=id; s.profile={className:"",raceName:"",notes:"",...(s.profile??{})}; s.rooms??=[]; s.installations??=[]; s.craftingTables??=[]; s.tickets??=[];
     s.resources={gold:0,personalSpaceCoupons:0,roomCoupons:0,craftingTableUpgradeCoupons:0,personalSpaceUpgradeTickets:0,...(s.resources??{})};
   }
   return d;
@@ -44,8 +71,8 @@ function migrate(d) {
 function data(){return migrate(deep(game.settings.get(MODULE_ID,SETTING)??defaults()));}
 async function save(d){await game.settings.set(MODULE_ID,SETTING,migrate(d));return d;}
 function spaceFor(d,userId=game.user.id){
-  d.players[userId]??={ownerId:userId,name:"Personal Space",description:"",unlocked:false,level:1,rooms:[],installations:[],craftingTables:[],tickets:[],resources:{gold:0,personalSpaceCoupons:0,roomCoupons:0,craftingTableUpgradeCoupons:0,personalSpaceUpgradeTickets:0},gmNotes:""};
-  const s=d.players[userId];s.rooms??=[];s.installations??=[];s.craftingTables??=[];s.tickets??=[];
+  d.players[userId]??={ownerId:userId,name:"Personal Space",description:"",unlocked:false,level:1,rooms:[],installations:[],craftingTables:[],tickets:[],resources:{gold:0,personalSpaceCoupons:0,roomCoupons:0,craftingTableUpgradeCoupons:0,personalSpaceUpgradeTickets:0},gmNotes:"",profile:{className:"",raceName:"",notes:""}};
+  const s=d.players[userId];s.profile={className:"",raceName:"",notes:"",...(s.profile??{})};s.rooms??=[];s.installations??=[];s.craftingTables??=[];s.tickets??=[];
   s.resources={gold:0,personalSpaceCoupons:0,roomCoupons:0,craftingTableUpgradeCoupons:0,personalSpaceUpgradeTickets:0,...(s.resources??{})};
   return s;
 }
@@ -106,8 +133,10 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
     const tickets=loot.filter(isTicket).filter(t=>!d.redeemedTicketIds.includes(t.id)&&t.status==="available");
     const actors=game.actors.contents.filter(a=>a.type==="pc").map(a=>({id:a.id,name:a.name}));
     const players=game.users.contents.filter(u=>!u.isGM).map(u=>({id:u.id,name:u.name}));
+    const ck=String(me.profile.className||"").toLowerCase(),rk=String(me.profile.raceName||"").toLowerCase();
+    const recommended=d.catalog.filter(x=>x.enabled&&Number(x.minFloor??1)<=Number(d.campaign.floor??1)&&((x.classTags||[]).some(t=>ck&&ck.includes(t))||(x.raceTags||[]).some(t=>rk&&rk.includes(t))));
     return {isGM:game.user.isGM,campaign:d.campaign,safeRoom:d.safeRoom,personal:me,personalUnlocked:me.unlocked,
-      catalog:d.catalog.filter(x=>x.enabled&&Number(x.minFloor??1)<=Number(d.campaign.floor??1)),allCatalog:d.catalog,spaces,
+      catalog:d.catalog.filter(x=>x.enabled&&Number(x.minFloor??1)<=Number(d.campaign.floor??1)),recommended,allCatalog:d.catalog,spaces,
       requests:d.requests.map(r=>({...r,pending:r.status==="pending"})),floor:d.campaign.floor,
       systemAIActive:!!api,shops:shops.filter(s=>s.status==="open"||game.user.isGM&&s.status!=="hidden"),
       tickets,actors,players,apiVersion:api?"connected":"not-connected",redeemedTickets:d.redeemedTicketIds.length};
@@ -133,7 +162,7 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
     const d=data(),s=spaceFor(d);
     if(!s.unlocked&&!game.user.isGM)return ui.notifications.warn("Your Personal Space is locked.");
     const fd=new FormData(target.closest("form"));
-    s.name=String(fd.get("personalName")||"Personal Space");s.description=String(fd.get("personalDescription")||"");
+    s.name=String(fd.get("personalName")||"Personal Space");s.description=String(fd.get("personalDescription")||"");s.profile={className:String(fd.get("className")||"").trim(),raceName:String(fd.get("raceName")||"").trim(),notes:String(fd.get("profileNotes")||"").trim()};
     await save(d);ui.notifications.info("Personal Space saved.");this.render({force:true});
   }
   async unlockSpace(event,target){

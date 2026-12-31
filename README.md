@@ -2,6 +2,12 @@
 
 Foundry VTT v14 module for GM-assisted Safe Room and Personal Space management in the Dungeon Crawler Carl system.
 
+## v0.3.0
+- Class/race-aware room and upgrade recommendations based on the core rulebook's character creation section.
+- Class and race profile fields; recommendations cover arcane crafting, alchemy, smithing, sapper workshops, tattoo artistry, performance, shrines, druidic gardens, martial training, stealth, commerce, necromancy and ancestry-specific habitats.
+- Class-granted crafting tables are floor-gated to Floor 4 by default, matching the rulebook's statement that class tables appear when a Personal Space is acquired (Fourth Floor or later).
+- Race accommodations are optional facilities and do not automatically grant racial benefits.
+
 ## v0.2.0
 - Personal Space progression records, rooms, installations and crafting tables.
 - Configurable upgrade catalog, Floor gates, coupon / gold / ticket costs and GM approval.
