@@ -105,7 +105,7 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
     const loot=api?.loot?.getRecords?.()??[];
     const tickets=loot.filter(isTicket).filter(t=>!d.redeemedTicketIds.includes(t.id)&&t.status==="available");
     const actors=game.actors.contents.filter(a=>a.type==="pc").map(a=>({id:a.id,name:a.name}));
-    const players=game.users.contents.filter(u=>!u.isGM&&u.active).map(u=>({id:u.id,name:u.name}));
+    const players=game.users.contents.filter(u=>!u.isGM).map(u=>({id:u.id,name:u.name}));
     return {isGM:game.user.isGM,campaign:d.campaign,safeRoom:d.safeRoom,personal:me,personalUnlocked:me.unlocked,
       catalog:d.catalog.filter(x=>x.enabled&&Number(x.minFloor??1)<=Number(d.campaign.floor??1)),allCatalog:d.catalog,spaces,
       requests:d.requests.map(r=>({...r,pending:r.status==="pending"})),floor:d.campaign.floor,
