@@ -1,8 +1,8 @@
 {
   "id": "dcc-saferoom",
   "title": "DCC Safe Room & Personal Space",
-  "description": "GM-assisted Safe Room and class/race-aware Personal Space management with System AI merchant and Loot Forge ticket integration for Foundry VTT v14.",
-  "version": "0.3.0",
+  "description": "GM-assisted Safe Room and Personal Space management with Actor class/race analysis and custom build rules.",
+  "version": "0.4.0",
   "compatibility": {
     "minimum": "14",
     "verified": "14",
@@ -14,7 +14,8 @@
     }
   ],
   "esmodules": [
-    "scripts/main.js"
+    "scripts/main.js",
+    "scripts/character-engine.js"
   ],
   "styles": [
     "styles/saferoom.css"
