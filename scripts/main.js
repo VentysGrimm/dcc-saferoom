@@ -153,8 +153,7 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
   }
   async _onRender(context,options){
     await super._onRender(context,options);
-    this.element.querySelectorAll("[data-character-actor]").forEach(select=>select.addEventListener("change",()=>this.render({force:true})));
-    this.element.querySelectorAll("[data-character-actor]").forEach(select=>{if(select.value)select.addEventListener("change",()=>{this._selectedCharacterActorId=select.value;});});
+    this.element.querySelectorAll("[data-character-actor]").forEach(select=>select.addEventListener("change",()=>{this._selectedCharacterActorId=select.value||null;this.render({force:true});}));
     const buildForm=this.element.querySelector("[data-build-form]");
     if(buildForm)buildForm.addEventListener("submit",event=>{event.preventDefault();this.validateCharacterBuild(event,event.submitter??buildForm.querySelector("[data-action=validateCharacterBuild]"));});
     this.element.querySelectorAll("[data-tab]").forEach(button=>button.addEventListener("click",()=>{
@@ -307,4 +306,5 @@ Hooks.once("ready",()=>{
     console.info(MODULE_ID+" | Loot Forge import detected; Personal Space tickets are available for redemption from the manager.");
   });
   Hooks.on("dccSystemAI:ready",()=>{app?.render({force:true});});
+  Hooks.on("updateActor",(actor)=>{if(app?.rendered&&(!app._selectedCharacterActorId||app._selectedCharacterActorId===actor.id))app.render({force:true});});
 });
