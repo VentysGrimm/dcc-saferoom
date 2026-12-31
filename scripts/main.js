@@ -123,7 +123,6 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
       redeemTicket:SafeRoomApp.prototype.redeemTicket,
       addCatalogItem:SafeRoomApp.prototype.addCatalogItem,
       updateFloor:SafeRoomApp.prototype.updateFloor,
-      validateCharacterBuild:SafeRoomApp.prototype.validateCharacterBuild
     }
   };
   static PARTS={main:{template:`modules/${MODULE_ID}/templates/main.hbs`}};
