@@ -1,8 +1,8 @@
 {
   "id": "dcc-saferoom",
   "title": "DCC Safe Room & Personal Space",
-  "description": "GM-assisted Safe Room and Personal Space management with Actor class/race analysis and custom build rules.",
-  "version": "0.4.0",
+  "description": "GM-assisted Safe Room and Personal Space management with Actor-sheet class/race analysis, trait-based facility proposals, and custom race/class build validation.",
+  "version": "0.5.0",
   "compatibility": {
     "minimum": "14",
     "verified": "14",
