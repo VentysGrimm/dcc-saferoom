@@ -2,7 +2,13 @@
 
 Foundry VTT v14 module for GM-assisted Safe Room and Personal Space management in the Dungeon Crawler Carl system.
 
-## v0.4.0
+## v0.5.0
+- Added live PC Actor analysis using configurable class/race data paths and automatic assigned-character / controlled-token resolution.
+- Added a Character Analysis panel with premade class/race matching and GM-reviewed facility proposals; Actor updates refresh the analysis.
+- Added a Custom Build Lab with Race (25 BP) / Class (30 BP) budgets, tier references, detriment bonus limits and Passive Skill cap validation.
+- Added individual world settings for Actor class, race, class type and specialization paths.
+
+# v0.4.0
 - Added an Actor-analysis and character-build rules engine in `scripts/character-engine.js`.
 - Reads class, race, class type and specialization from configurable Actor data paths; returns exact/possible premade matches and flags uncertain matches for GM review.
 - Includes a structured starter reference index of premade race/class archetypes and trait tags used to generate Personal Space facility proposals.
@@ -51,4 +57,4 @@ Unofficial fan-made utility; not affiliated with or endorsed by the Dungeon Craw
 
 
 ## Character rules engine (v0.4.0)
-The rules engine exposes `game.dccSafeRoom.characterBuilder` with `analyze(actor)`, `validateBuild(build, type)`, `rules`, `benefits`, `detriments`, and `database`. Actor data paths default to `system.class`, `system.race`, `system.classType`, and `system.specialization`; worlds using a different DCC system schema should set `game.settings.set('dcc-saferoom', 'actorFieldPaths', {class: '...', race: '...', classType: '...', specialization: '...'})` to the actual dot paths. This release provides the engine/API foundation; a full visual builder and direct character-sheet presentation are not yet included. The premade index is a starter matching reference, not a complete transcription of every published option.
+The rules engine exposes `game.dccSafeRoom.characterBuilder` with `analyze(actor)`, `validateBuild(build, type)`, `rules`, `benefits`, `detriments`, and `database`. Actor data paths default to `system.class`, `system.race`, `system.classType`, and `system.specialization`; worlds using a different DCC system schema should set `game.settings.set('dcc-saferoom', 'actorFieldPaths', {class: '...', race: '...', classType: '...', specialization: '...'})` to the actual dot paths. The Character Analysis panel reads directly from a selected or automatically resolved PC Actor. It is shown in the Safe Room manager rather than injected into the system-owned Actor sheet UI. The Custom Build Lab currently validates JSON-entered benefit/detriment selections; it does not automatically apply abilities to Actors. The premade index is a starter matching reference, not a complete transcription of every published option.
