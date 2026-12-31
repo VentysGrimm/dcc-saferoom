@@ -70,7 +70,8 @@ function match(value,list){
  const scored=list.map(entry=>{const names=[entry.name,...(entry.aliases??[])].map(norm);const exact=names.find(n=>n===q);const partial=names.find(n=>n.length>3&&(q.includes(n)||n.includes(q)));return {entry,score:exact?100:partial?60:0};}).sort((a,b)=>b.score-a.score);
  return scored[0]?.score?{...scored[0].entry,confidence:scored[0].score===100?"exact":"possible"}:null;
 }
-function analyze(actor,paths=DEFAULT_PATHS){
+function configuredPaths(){const stored=game.settings.get(MODULE_ID,"actorFieldPaths")??DEFAULT_PATHS;const paths={...stored};for(const key of Object.keys(DEFAULT_PATHS)){const setting=game.settings.get(MODULE_ID,"actorPath"+key[0].toUpperCase()+key.slice(1));if(setting)paths[key]=setting;}return paths;}
+function analyze(actor,paths=configuredPaths()){
  const detected=candidates(actor,paths);
  const race=match(detected.race,PREMADE.races),characterClass=match(detected.class,PREMADE.classes);
  const tags=[...(race?.tags??[]),...(characterClass?.tags??[])];
@@ -91,7 +92,7 @@ Hooks.once("ready",()=>{
  const existing=game.dccSafeRoom??{};
  game.dccSafeRoom={...existing,characterBuilder:{
   rules:BUILD_RULES,benefits:BENEFIT_REFERENCE,detriments:DETRIMENT_REFERENCE,database:PREMADE,
-  analyze:(actor,paths=game.settings.get(MODULE_ID,"actorFieldPaths")??DEFAULT_PATHS)=>analyze(actor,paths),
+  analyze:(actor,paths=configuredPaths())=>analyze(actor,paths),
   getActor(actorId){
    if(actorId&&game.actors.get(actorId))return game.actors.get(actorId);
    if(game.user.character)return game.user.character;
@@ -99,7 +100,7 @@ Hooks.once("ready",()=>{
    if(controlled)return controlled;
    return game.actors.contents.find(a=>a.type==="pc"&&a.testUserPermission(game.user,"OWNER"))??null;
   },
-  analyzeCurrent(actorId){const actor=this.getActor(actorId);return actor?analyze(actor,game.settings.get(MODULE_ID,"actorFieldPaths")??DEFAULT_PATHS):null;},
+  analyzeCurrent(actorId){const actor=this.getActor(actorId);return actor?analyze(actor,configuredPaths()):null;},
   suggestFromBuild(build,type){
    const result=this.validateBuild(build,type);
    return {...result,reviewRequired:true,proposals:(build.benefits??[]).map(b=>({label:b.label??b.name??"Custom benefit",points:Number(b.points)||0,source:type,requiresGMApproval:true}))};
