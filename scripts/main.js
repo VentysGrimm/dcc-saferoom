@@ -122,7 +122,8 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
       buyMerchantStock:SafeRoomApp.prototype.buyMerchantStock,
       redeemTicket:SafeRoomApp.prototype.redeemTicket,
       addCatalogItem:SafeRoomApp.prototype.addCatalogItem,
-      updateFloor:SafeRoomApp.prototype.updateFloor
+      updateFloor:SafeRoomApp.prototype.updateFloor,
+      validateCharacterBuild:SafeRoomApp.prototype.validateCharacterBuild
     }
   };
   static PARTS={main:{template:`modules/${MODULE_ID}/templates/main.hbs`}};
@@ -135,20 +136,42 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
     const tickets=loot.filter(isTicket).filter(t=>!d.redeemedTicketIds.includes(t.id)&&t.status==="available");
     const actors=game.actors.contents.filter(a=>a.type==="pc").map(a=>({id:a.id,name:a.name}));
     const players=game.users.contents.filter(u=>!u.isGM).map(u=>({id:u.id,name:u.name}));
+    const selectedActor=game.dccSafeRoom?.characterBuilder?.getActor(this._selectedCharacterActorId);
+    const actorAnalysis=selectedActor?game.dccSafeRoom.characterBuilder.analyze(selectedActor):null;
+    const characterActors=game.actors.contents.filter(a=>a.type==="pc"&&(game.user.isGM||a.testUserPermission(game.user,"OWNER"))).map(a=>({id:a.id,name:a.name,selected:a.id===selectedActor?.id}));
+    const actorPathStatus=game.settings.get(MODULE_ID,"actorFieldPaths")??{class:"system.class",race:"system.race"};
     const ck=String(me.profile.className||"").toLowerCase(),rk=String(me.profile.raceName||"").toLowerCase();
     const recommended=d.catalog.filter(x=>x.enabled&&Number(x.minFloor??1)<=Number(d.campaign.floor??1)&&((x.classTags||[]).some(t=>ck&&ck.includes(t))||(x.raceTags||[]).some(t=>rk&&rk.includes(t))));
     return {isGM:game.user.isGM,campaign:d.campaign,safeRoom:d.safeRoom,personal:me,personalUnlocked:me.unlocked,
       catalog:d.catalog.filter(x=>x.enabled&&Number(x.minFloor??1)<=Number(d.campaign.floor??1)),recommended,allCatalog:d.catalog,spaces,
       requests:d.requests.map(r=>({...r,pending:r.status==="pending"})),floor:d.campaign.floor,
       systemAIActive:!!api,shops:shops.filter(s=>s.status==="open"||game.user.isGM&&s.status!=="hidden"),
-      tickets,actors,players,apiVersion:api?"connected":"not-connected",redeemedTickets:d.redeemedTicketIds.length};
+      tickets,actors,players,characterActors,selectedActorId:selectedActor?.id??"",actorAnalysis,actorPathStatus,
+      buildRules:game.dccSafeRoom?.characterBuilder?.rules,buildBenefits:game.dccSafeRoom?.characterBuilder?.benefits??[],
+      buildDetriments:game.dccSafeRoom?.characterBuilder?.detriments??[],
+      apiVersion:api?"connected":"not-connected",redeemedTickets:d.redeemedTicketIds.length};
   }
   async _onRender(context,options){
     await super._onRender(context,options);
+    this.element.querySelectorAll("[data-character-actor]").forEach(select=>select.addEventListener("change",()=>this.render({force:true})));
+    this.element.querySelectorAll("[data-character-actor]").forEach(select=>{if(select.value)select.addEventListener("change",()=>{this._selectedCharacterActorId=select.value;});});
+    const buildForm=this.element.querySelector("[data-build-form]");
+    if(buildForm)buildForm.addEventListener("submit",event=>{event.preventDefault();this.validateCharacterBuild(event,event.submitter??buildForm.querySelector("[data-action=validateCharacterBuild]"));});
     this.element.querySelectorAll("[data-tab]").forEach(button=>button.addEventListener("click",()=>{
       this.element.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b===button));
       this.element.querySelectorAll("[data-panel]").forEach(p=>p.hidden=p.dataset.panel!==button.dataset.tab);
     }));
+  }
+  async validateCharacterBuild(event,target){
+    const builder=game.dccSafeRoom?.characterBuilder;if(!builder)return ui.notifications.error("Character build engine is not ready.");
+    const form=target.closest("form"),fd=new FormData(form),type=String(fd.get("buildType")||"race");
+    let benefits=[],detriments=[];
+    try{benefits=JSON.parse(String(fd.get("benefitsJson")||"[]"));detriments=JSON.parse(String(fd.get("detrimentsJson")||"[]"));if(!Array.isArray(benefits)||!Array.isArray(detriments))throw new Error("Benefits and detriments must be JSON arrays.");}
+    catch(error){return ui.notifications.error("Invalid build JSON: "+error.message);}
+    const result=builder.validateBuild({benefits,detriments},type);
+    const output=form.querySelector("[data-build-result]");
+    output.textContent=JSON.stringify(result,null,2);
+    output.classList.toggle("dccsr-valid",result.valid);output.classList.toggle("dccsr-invalid",!result.valid);
   }
   async saveSafeRoom(event,target){
     if(!game.user.isGM)return;
