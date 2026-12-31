@@ -92,6 +92,18 @@ Hooks.once("ready",()=>{
  game.dccSafeRoom={...existing,characterBuilder:{
   rules:BUILD_RULES,benefits:BENEFIT_REFERENCE,detriments:DETRIMENT_REFERENCE,database:PREMADE,
   analyze:(actor,paths=game.settings.get(MODULE_ID,"actorFieldPaths")??DEFAULT_PATHS)=>analyze(actor,paths),
+  getActor(actorId){
+   if(actorId&&game.actors.get(actorId))return game.actors.get(actorId);
+   if(game.user.character)return game.user.character;
+   const controlled=canvas.tokens?.controlled?.[0]?.actor;
+   if(controlled)return controlled;
+   return game.actors.contents.find(a=>a.type==="pc"&&a.testUserPermission(game.user,"OWNER"))??null;
+  },
+  analyzeCurrent(actorId){const actor=this.getActor(actorId);return actor?analyze(actor,game.settings.get(MODULE_ID,"actorFieldPaths")??DEFAULT_PATHS):null;},
+  suggestFromBuild(build,type){
+   const result=this.validateBuild(build,type);
+   return {...result,reviewRequired:true,proposals:(build.benefits??[]).map(b=>({label:b.label??b.name??"Custom benefit",points:Number(b.points)||0,source:type,requiresGMApproval:true}))};
+  },
   validateBuild(build,type){
    const budget=type==="race"?BUILD_RULES.racePoints:BUILD_RULES.classPoints;
    const benefits=build.benefits??[],detriments=build.detriments??[];
@@ -103,5 +115,6 @@ Hooks.once("ready",()=>{
  }};
 });
 Hooks.once("init",()=>{
- game.settings.register(MODULE_ID,"actorFieldPaths",{name:"Actor class/race data paths",hint:"Dot paths in the DCC Actor system data. Configure these to match your installed DCC system.",scope:"world",config:true,type:Object,default:DEFAULT_PATHS});
+ game.settings.register(MODULE_ID,"actorFieldPaths",{name:"Actor class/race data paths",hint:"Dot paths in the DCC Actor system data. Configure these to match your installed DCC system.",scope:"world",config:false,type:Object,default:DEFAULT_PATHS});
+ for(const [key,path] of Object.entries(DEFAULT_PATHS))game.settings.register(MODULE_ID,"actorPath"+key[0].toUpperCase()+key.slice(1),{name:"Actor "+key+" field path",hint:"Dot path used to read "+key+" from DCC Actor data.",scope:"world",config:true,type:String,default:path});
 });
