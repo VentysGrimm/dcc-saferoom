@@ -46,7 +46,7 @@ function defaultCatalog() {
 }
 function defaults() {
   return {
-    schemaVersion:6,
+    schemaVersion:7,
     campaign:{floor:1,safeRoomName:"Current Safe Room",personalSpaceUnlockFloor:3},
     safeRoom:{name:"Current Safe Room",gmNotes:"",regionId:"",exitRegionId:"",facilities:[
       {id:foundry.utils.randomID(),name:"Bopca food service",notes:"GM-configured service."},
@@ -58,14 +58,14 @@ function defaults() {
 }
 function migrate(d) {
   const base=defaults();
-  d.schemaVersion=6;
+  d.schemaVersion=7;
   d.campaign={...base.campaign,...(d.campaign??{})};
   d.safeRoom={...base.safeRoom,...(d.safeRoom??{})};
   d.players??={}; d.requests??=[]; d.audit??=[]; d.catalog??=base.catalog;
   for(const item of base.catalog)if(!d.catalog.some(existing=>existing.id===item.id))d.catalog.push(deep(item));
   d.redeemedTicketIds??=[]; d.combatEvents??=[]; d.pendingStrikes??=[]; d.actorLocks??={};
   for(const [id,s] of Object.entries(d.players)) {
-    s.ownerId??=id; s.actorId??=""; s.profile={className:"",raceName:"",notes:"",...(s.profile??{})}; s.rooms??=[]; s.installations??=[]; s.craftingTables??=[]; s.tickets??=[];
+    s.ownerId??=id; s.actorId??=""; s.regionId??=""; s.profile={className:"",raceName:"",notes:"",...(s.profile??{})}; s.rooms??=[]; s.installations??=[]; s.craftingTables??=[]; s.tickets??=[];
     for(const item of [...s.rooms,...s.installations,...s.craftingTables]){item.activities??=[];item.buffs??=[];}
     for(const table of s.craftingTables)for(const upgrade of table.upgrades??[]){upgrade.activities??=[];upgrade.buffs??=[];}
     s.resources={gold:0,personalSpaceCoupons:0,roomCoupons:0,craftingTableUpgradeCoupons:0,personalSpaceUpgradeTickets:0,...(s.resources??{})};
@@ -76,7 +76,7 @@ function data(){return migrate(deep(game.settings.get(MODULE_ID,SETTING)??defaul
 async function save(d){await game.settings.set(MODULE_ID,SETTING,migrate(d));return d;}
 function spaceFor(d,userId=game.user.id){
   d.players[userId]??={ownerId:userId,actorId:"",name:"Personal Space",description:"",unlocked:false,level:1,rooms:[],installations:[],craftingTables:[],tickets:[],resources:{gold:0,personalSpaceCoupons:0,roomCoupons:0,craftingTableUpgradeCoupons:0,personalSpaceUpgradeTickets:0},gmNotes:"",profile:{className:"",raceName:"",notes:""}};
-  const s=d.players[userId];s.actorId??="";s.profile={className:"",raceName:"",notes:"",...(s.profile??{})};s.rooms??=[];s.installations??=[];s.craftingTables??=[];s.tickets??=[];
+  const s=d.players[userId];s.actorId??="";s.regionId??="";s.profile={className:"",raceName:"",notes:"",...(s.profile??{})};s.rooms??=[];s.installations??=[];s.craftingTables??=[];s.tickets??=[];
   for(const item of [...s.rooms,...s.installations,...s.craftingTables]){item.activities??=[];item.buffs??=[];}
   for(const table of s.craftingTables)for(const upgrade of table.upgrades??[]){upgrade.activities??=[];upgrade.buffs??=[];}
   s.resources={gold:0,personalSpaceCoupons:0,roomCoupons:0,craftingTableUpgradeCoupons:0,personalSpaceUpgradeTickets:0,...(s.resources??{})};
@@ -118,6 +118,7 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
       saveSafeRoom:SafeRoomApp.prototype.saveSafeRoom,
       savePersonal:SafeRoomApp.prototype.savePersonal,
       addSpaceActivity:SafeRoomApp.prototype.addSpaceActivity,
+      removeSpaceActivity:SafeRoomApp.prototype.removeSpaceActivity,
       rollSpaceCheck:SafeRoomApp.prototype.rollSpaceCheck,
       addSpaceBuff:SafeRoomApp.prototype.addSpaceBuff,
       applySpaceBuff:SafeRoomApp.prototype.applySpaceBuff,
@@ -158,7 +159,7 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
     const loot=api?.loot?.getRecords?.()??[];
     const tickets=loot.filter(isTicket).filter(t=>!d.redeemedTicketIds.includes(t.id)&&t.status==="available");
     const actors=game.actors.contents.filter(a=>a.type==="pc").map(a=>({id:a.id,name:a.name}));
-    const regions=(canvas.scene?.regions?.contents??[]).map(r=>({id:r.id,name:r.name||r.id,safeSelected:r.id===d.safeRoom.regionId,exitSelected:r.id===d.safeRoom.exitRegionId}));
+    const regions=(canvas.scene?.regions?.contents??[]).map(r=>({id:r.id,name:r.name||r.id,safeSelected:r.id===d.safeRoom.regionId,exitSelected:r.id===d.safeRoom.exitRegionId,personalSelected:r.id===me.regionId}));
     const pendingStrikes=[...(d.pendingStrikes??[])].filter(x=>x.status==="pending").reverse();
     const actorLocks=Object.entries(d.actorLocks??{}).map(([actorUuid,lock])=>({actorUuid,actorName:game.actors.get(lock.actorId)?.name??lock.actorName??actorUuid,strikes:lock.strikes??0,lockedAt:lock.lockedAt}));
     const players=game.users.contents.filter(u=>!u.isGM).map(u=>({id:u.id,name:u.name}));
@@ -218,6 +219,7 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
     if(fd.has("personalName"))s.name=String(fd.get("personalName")||"Personal Space");if(fd.has("personalDescription"))s.description=String(fd.get("personalDescription")||"");
     if(fd.has("className")||fd.has("raceName")||fd.has("profileNotes"))s.profile={className:String(fd.get("className")??s.profile.className).trim(),raceName:String(fd.get("raceName")??s.profile.raceName).trim(),notes:String(fd.get("profileNotes")??s.profile.notes).trim()};
     if(fd.has("actorId")){const actorId=String(fd.get("actorId")??"");const actor=actorId?game.actors.get(actorId):null;if(actor&&actor.type!=="pc")return ui.notifications.warn("Link a PC Actor to this Personal Space.");if(actor&&!game.user.isGM&&!actor.testUserPermission(game.user,"OWNER"))return ui.notifications.warn("You can only link an Actor you own.");s.actorId=actorId;}
+    if(game.user.isGM&&fd.has("personalRegionId"))s.regionId=String(fd.get("personalRegionId")??"");
     await save(d);ui.notifications.info("Personal Space saved.");this.render({force:true});
   }
   findSpaceImprovement(space,kind,id){
@@ -233,14 +235,40 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
     const item=this.findSpaceImprovement(space,target.dataset.kind,target.dataset.id);
     if(!item)return ui.notifications.warn("Personal Space improvement not found.");
     const name=await promptValue("Room activity / check name");if(!name)return;
-    const kind=String(await promptValue("Check type: skill, stat, or passive","skill")??"").toLowerCase();
-    if(!["skill","stat","passive"].includes(kind))return ui.notifications.warn("Check type must be skill, stat, or passive.");
-    let skillName="",statKey="",difficulty=null;
+    const kind=String(await promptValue("Check type: skill, stat, custom roll formula, or passive","skill")??"").toLowerCase();
+    if(!["skill","stat","roll","passive"].includes(kind))return ui.notifications.warn("Check type must be skill, stat, roll, or passive.");
+    let skillName="",statKey="",formula="",difficulty=null;
     if(kind==="skill"){skillName=await promptValue("Required Skill or Spell name");if(!skillName)return;}
     if(kind==="stat"){statKey=String(await promptValue("Stat key: str, dex, con, int, or cha","dex")??"").toLowerCase();if(!["str","dex","con","int","cha"].includes(statKey))return ui.notifications.warn("Unknown Stat key.");}
-    if(kind!=="passive"){const raw=await promptValue("Difficulty (leave blank for the DCC roll dialog default)","");if(raw===null)return;if(raw.trim()!==""){difficulty=Number(raw);if(!Number.isFinite(difficulty)||difficulty<0)return ui.notifications.warn("Difficulty must be a non-negative number.");}}
+    if(kind==="roll"){formula=await promptValue("Roll formula (supports the linked Actor's DCC roll data, e.g. 1d20 + @stats.dex.mod)");if(!formula)return;try{new Roll(formula,space.actorId?game.actors.get(space.actorId)?.getRollData?.()??{}:{});}catch(error){return ui.notifications.warn("Invalid roll formula: "+error.message);}}
+    if(["skill","stat"].includes(kind)){const raw=await promptValue("Difficulty (leave blank for the DCC roll dialog default)","");if(raw===null)return;if(raw.trim()!==""){difficulty=Number(raw);if(!Number.isFinite(difficulty)||difficulty<0)return ui.notifications.warn("Difficulty must be a non-negative number.");}}
     const tableTierBonus=target.dataset.kind==="table"?Math.max(0,Number(item.tableLevel)||1):0;
-    item.activities??=[];item.activities.push({id:foundry.utils.randomID(),name,kind,skillName,statKey,difficulty,tableTierBonus,description:""});
+    const activity={id:foundry.utils.randomID(),name,kind,skillName,statKey,formula,difficulty,tableTierBonus,description:"",relatedBuffName:""};
+    const related=await promptValue("Optional related buff name (leave blank to skip)","");
+    if(related){
+      const targetType=String(await promptValue("Related buff type: stat, skillRank, or resource","skillRank")??"");
+      if(!["stat","skillRank","resource"].includes(targetType))return ui.notifications.warn("Unsupported related buff type.");
+      const buffTarget=await promptValue(targetType==="stat"?"Stat key: str, dex, con, int, cha":targetType==="resource"?"Resource: dr, move, step, hb.max, mana.max":"Skill name");
+      if(!buffTarget)return;
+      if(targetType==="stat"&&!["str","dex","con","int","cha"].includes(buffTarget.toLowerCase()))return ui.notifications.warn("Unknown Stat key.");
+      if(targetType==="resource"&&!["dr","move","step","hb.max","mana.max"].includes(buffTarget))return ui.notifications.warn("Unsupported resource target.");
+      const value=await promptValue("Related buff bonus value","1");
+      if(value===null||!Number.isFinite(Number(value))||Number(value)===0)return ui.notifications.warn("Buff value must be a non-zero number.");
+      const buff={id:foundry.utils.randomID(),name:related,targetType,target:targetType==="skillRank"?buffTarget:buffTarget.toLowerCase(),mode:"add",value:String(value),description:"Related to check: "+name};
+      item.buffs??=[];item.buffs.push(buff);activity.relatedBuffName=related;activity.relatedBuffId=buff.id;
+    }
+    item.activities??=[];item.activities.push(activity);
+    await save(d);this.render({force:true});
+  }
+  async removeSpaceActivity(event,target){
+    if(!game.user.isGM)return;
+    const d=data(),ownerId=target.dataset.userId||this._selectedSpaceOwnerId||game.user.id,space=spaceFor(d,ownerId);
+    const item=this.findSpaceImprovement(space,target.dataset.kind,target.dataset.id);
+    if(!item)return;
+    const activity=item.activities?.find(x=>x.id===target.dataset.activityId);
+    if(!activity)return;
+    item.activities=item.activities.filter(x=>x.id!==activity.id);
+    if(activity.relatedBuffId)item.buffs=(item.buffs??[]).filter(x=>x.id!==activity.relatedBuffId);
     await save(d);this.render({force:true});
   }
   async rollSpaceCheck(event,target){
@@ -254,6 +282,10 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
     if(!actor)return ui.notifications.warn("The linked Actor could not be found.");
     if(!game.user.isGM&&!actor.testUserPermission(game.user,"OWNER"))return ui.notifications.warn("You do not own the linked Actor.");
     if(activity.kind==="passive")return ui.notifications.info(activity.name+": Passive activities do not require a Skill Check.");
+    if(activity.kind==="roll"){
+      try{const roll=await new Roll(activity.formula,actor.getRollData()).evaluate({async:true});return roll.toMessage({speaker:ChatMessage.getSpeaker({actor}),flavor:activity.name});}
+      catch(error){return ui.notifications.error("Custom check failed: "+error.message);}
+    }
     const dice=game.carlrpg?.CarlDice;
     if(!dice)return ui.notifications.warn("The DCC system roll API is not available.");
     if(activity.kind==="stat")return dice.rollStatCheck(actor,activity.statKey,{difficulty:activity.difficulty===null?null:Number(activity.difficulty),title:activity.name});
@@ -521,8 +553,37 @@ Hooks.once("init",()=>{
   game.settings.register(MODULE_ID,SETTING,{name:"DCC Safe Room data",scope:"world",config:false,type:Object,default:defaults()});
   game.settings.registerMenu(MODULE_ID,"manager",{name:"Safe Room Manager",label:"Open Manager",hint:"Manage Safe Rooms and Personal Spaces.",icon:"fa-solid fa-door-open",type:SafeRoomApp,restricted:false});
 });
+function lootBoxOpeningAllowed(box){
+  if(!game.user.isGM||box?.type!=="box")return false;
+  const actor=box.parent;
+  if(!actor||actor.type!=="pc"&&actor.type!=="character")return false;
+  const d=data();
+  const personal=Object.values(d.players).find(space=>space.actorId===actor.id);
+  const allowedIds=[d.safeRoom.regionId,personal?.regionId].filter(Boolean);
+  if(!canvas.scene||!allowedIds.length)return false;
+  const regions=allowedIds.map(id=>canvas.scene.regions?.get(id)).filter(Boolean);
+  if(!regions.length)return false;
+  const tokens=canvas.tokens?.placeables?.filter(token=>token.actor?.id===actor.id||token.document?.actorId===actor.id)??[];
+  return tokens.some(token=>regions.some(region=>token.document.testInsideRegion(region)));
+}
+function installLootBoxRegionGate(){
+  if(!game.user.isGM||document.body.dataset.dccSafeRoomLootGate==="true")return;
+  document.body.dataset.dccSafeRoomLootGate="true";
+  document.addEventListener("click",event=>{
+    const button=event.target?.closest?.('[data-action="openBox"]');
+    if(!button)return;
+    const appElement=button.closest("[data-appid]");
+    const sheet=appElement?ui.windows?.[appElement.dataset.appid]:null;
+    const box=sheet?.item;
+    if(!box||box.type!=="box")return;
+    if(lootBoxOpeningAllowed(box))return;
+    event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+    ui.notifications.warn("Loot boxes can only be opened while the linked crawler's token is inside the painted Safe Room Region or their assigned Personal Space Region on the active scene.");
+  },true);
+}
 Hooks.once("ready",()=>{
-  game.dccSafeRoom={open:()=>{app??=new SafeRoomApp();return app.render({force:true});},getData:data,saveData:save,version:"0.8.0"};
+  game.dccSafeRoom={open:()=>{app??=new SafeRoomApp();return app.render({force:true});},getData:data,saveData:save,version:"0.9.0"};
+  installLootBoxRegionGate();
   game.keybindings.register(MODULE_ID,"open",{name:"Open Safe Room Manager",editable:[{key:"KeyR",modifiers:["CTRL","SHIFT"]}],onDown:()=>{game.dccSafeRoom.open();return true;},restricted:false});
   Hooks.on("dccSystemAI:lootForgeImported",(entries,payload)=>{
     if(!game.user.isGM||!Array.isArray(entries))return;
