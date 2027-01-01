@@ -278,6 +278,8 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
         const tokenDoc=token?.documentName==="Token"?token:canvas.scene?.tokens?.contents.find(t=>t.actor?.id===actor.id);
         if(!tokenDoc)return ui.notifications.error("Strike three recorded, but the offending token could not be found on this Scene.");
         await exitRegion.teleportToken(tokenDoc,{placement:"random",snap:true,avoidOccupied:true});
+        const previousLock=d.actorLocks[actor.uuid];
+        if(previousLock)await actor.update({ownership:previousLock.ownershipBackup??actor.ownership});
         await actor.unsetFlag(MODULE_ID,"rollLocked");await actor.unsetFlag(MODULE_ID,"strikes");
         delete d.actorLocks[actor.uuid];
         ui.notifications.info(actor.name+" removed from the Safe Room using the configured Exit Region.");
@@ -400,7 +402,7 @@ Hooks.once("ready",()=>{
   Hooks.on("preCreateChatMessage",(message,chatData,options,userId)=>{
     const actorId=message.speaker?.actorId??chatData?.speaker?.actorId;
     const actor=actorId?game.actors.get(actorId):null;
-    if(!actor?.getFlag(MODULE_ID,"rollLocked"))return;
+    if(!actor?.getFlag(MODULE_ID,"rollLocked")||game.user.isGM)return;
     if(userId===game.user.id)ui.notifications.error(actor.name+" is locked by the GM. Chat roll cards are blocked until released.");
     return false;
   });
