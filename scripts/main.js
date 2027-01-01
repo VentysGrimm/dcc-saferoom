@@ -423,12 +423,12 @@ Hooks.once("ready",()=>{
     console.info(MODULE_ID+" | Loot Forge import detected; Personal Space tickets are available for redemption from the manager.");
   });
   Hooks.on("dccSystemAI:ready",()=>{app?.render({force:true});});
-  Hooks.on("updateActor",(actor)=>{if(!game.user.isGM&&actor.getFlag(MODULE_ID,"rollLocked"))actor.sheet?.close();if(app?.rendered&&(!app._selectedCharacterActorId||app._selectedCharacterActorId===actor.id))app.render({force:true});});
+  Hooks.on("updateActor",(actor)=>{if(actor.getFlag(MODULE_ID,"rollLocked"))actor.sheet?.close();if(app?.rendered&&(!app._selectedCharacterActorId||app._selectedCharacterActorId===actor.id))app.render({force:true});});
   Hooks.on("preCreateChatMessage",(message,chatData,options,userId)=>{
     const actorId=message.speaker?.actorId??chatData?.speaker?.actorId;
     const actor=actorId?game.actors.get(actorId):null;
-    if(!actor?.getFlag(MODULE_ID,"rollLocked")||game.user.isGM)return;
-    if(userId===game.user.id)ui.notifications.error(actor.name+" is locked by the GM. Chat roll cards are blocked until released.");
+    if(!actor?.getFlag(MODULE_ID,"rollLocked"))return;
+    if(userId===game.user.id)ui.notifications.error(actor.name+" is locked by the GM. Chat roll cards are blocked until the GM releases the lock.");
     return false;
   });
   game.socket.on(COMBAT_SOCKET, payload => {
