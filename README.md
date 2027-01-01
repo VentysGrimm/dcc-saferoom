@@ -36,7 +36,9 @@ A GM-assisted set of tools for managing Safe Rooms, Personal Spaces, character-r
 
 ## Loot Box Access
 
-- Require a crawler's token to be inside the painted Safe Room Region or that crawler's assigned Personal Space Region before the GM can open an inventory loot box.
+- Restrict the opening action to the specific loot box's own item sheet.
+- Verify that the selected box is an actual embedded item in a character Actor's inventory before allowing the GM to open it.
+- Leave box placement and contents preparation under GM control; no painted Region or token-position requirement is imposed.
 
 ## Character Analysis
 
