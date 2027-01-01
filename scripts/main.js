@@ -146,7 +146,7 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
     const me=spaceFor(d,defaultOwnerId);
     const spaces=Object.entries(d.players).map(([userId,s])=>({...s,userId,ownerName:game.users.get(userId)?.name??userId}));
     const spaceOwnerChoices=game.users.contents.filter(u=>!u.isGM).map(u=>({id:u.id,name:u.name,selected:u.id===defaultOwnerId}));
-    const spaceActorChoices=game.actors.contents.filter(a=>a.type==="pc"&&(game.user.isGM||a.testUserPermission(game.user,"OWNER"))).map(a=>({id:a.id,name:a.name,selected:a.id===me.actorId}));
+    const spaceActorChoices=game.actors.contents.filter(a=>["pc","character"].includes(a.type)&&(game.user.isGM||a.testUserPermission(game.user,"OWNER")) ).map(a=>({id:a.id,name:a.name,selected:a.id===me.actorId}));
     const linkedActor=me.actorId?game.actors.get(me.actorId):null;
     const linkedActorStats=linkedActor?Object.entries(linkedActor.system?.stats??{}).map(([key,stat])=>({key,label:stat.label??key.toUpperCase(),value:stat.value,mod:stat.mod})):[];
     const linkedActorSkills=linkedActor?linkedActor.items.filter(i=>["skill","spell"].includes(i.type)).map(i=>({id:i.id,name:i.name,rank:(Object.values(linkedActor.system?.skills??{}).find(entry=>entry.itemId===i.id)?.rank??i.system.rank??0),type:i.type})).sort((a,b)=>a.name.localeCompare(b.name)):[];
@@ -218,7 +218,7 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
     const fd=new FormData(target.closest("form"));
     if(fd.has("personalName"))s.name=String(fd.get("personalName")||"Personal Space");if(fd.has("personalDescription"))s.description=String(fd.get("personalDescription")||"");
     if(fd.has("className")||fd.has("raceName")||fd.has("profileNotes"))s.profile={className:String(fd.get("className")??s.profile.className).trim(),raceName:String(fd.get("raceName")??s.profile.raceName).trim(),notes:String(fd.get("profileNotes")??s.profile.notes).trim()};
-    if(fd.has("actorId")){const actorId=String(fd.get("actorId")??"");const actor=actorId?game.actors.get(actorId):null;if(actor&&actor.type!=="pc")return ui.notifications.warn("Link a PC Actor to this Personal Space.");if(actor&&!game.user.isGM&&!actor.testUserPermission(game.user,"OWNER"))return ui.notifications.warn("You can only link an Actor you own.");s.actorId=actorId;}
+    if(fd.has("actorId")){const actorId=String(fd.get("actorId")??"");const actor=actorId?game.actors.get(actorId):null;if(actor&&!["pc","character"].includes(actor.type))return ui.notifications.warn("Link a PC / Character Actor to this Personal Space.");if(actor&&!game.user.isGM&&!actor.testUserPermission(game.user,"OWNER"))return ui.notifications.warn("You can only link an Actor you own.");s.actorId=actorId;}
     if(game.user.isGM&&fd.has("personalRegionId"))s.regionId=String(fd.get("personalRegionId")??"");
     await save(d);ui.notifications.info("Personal Space saved.");this.render({force:true});
   }
@@ -573,7 +573,7 @@ function installLootBoxRegionGate(){
     const button=event.target?.closest?.('[data-action="openBox"]');
     if(!button)return;
     const appElement=button.closest("[data-appid]");
-    const sheet=appElement?ui.windows?.[appElement.dataset.appid]:null;
+    const sheet=Object.values(ui.windows??{}).find(app=>app.element?.contains(button))??(appElement?ui.windows?.[appElement.dataset.appid]:null);
     const box=sheet?.item;
     if(!box||box.type!=="box")return;
     if(lootBoxOpeningAllowed(box))return;
