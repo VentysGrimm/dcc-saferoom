@@ -376,13 +376,13 @@ async function recordAttackMessage(message) {
     targets,targetCount:targets.length,itemName:message.flavor??message.getFlag("carl-rpg","skillName")??"Attack roll",
     sceneName:canvas.scene?.name??"",at:now(),status:insideSafeRoom?"pending":"outside-safe-room"};
   d.combatEvents??=[];d.combatEvents.push({...entry});d.combatEvents=d.combatEvents.slice(-100);
-  if(insideSafeRoom&&entry.actorUuid){
+  if(insideSafeRoom&&actor?.type==="pc"&&entry.actorUuid){
     d.pendingStrikes??=[];
     if(!d.pendingStrikes.some(p=>p.messageId===message.id))d.pendingStrikes.push(entry);
     d.pendingStrikes=d.pendingStrikes.slice(-100);
   }
   await save(d);
-  if(insideSafeRoom)ui.notifications.warn("Safe Room: attack detected from "+entry.actorName+". Review and assign a strike in the GM panel.");
+  if(insideSafeRoom&&actor?.type==="pc")ui.notifications.warn("Safe Room: attack detected from "+entry.actorName+". Review and assign a strike in the GM panel.");
   if(app?.rendered)app.render({force:true});
 }
 
@@ -398,7 +398,7 @@ Hooks.once("ready",()=>{
     console.info(MODULE_ID+" | Loot Forge import detected; Personal Space tickets are available for redemption from the manager.");
   });
   Hooks.on("dccSystemAI:ready",()=>{app?.render({force:true});});
-  Hooks.on("updateActor",(actor)=>{if(app?.rendered&&(!app._selectedCharacterActorId||app._selectedCharacterActorId===actor.id))app.render({force:true});});
+  Hooks.on("updateActor",(actor)=>{if(!game.user.isGM&&actor.getFlag(MODULE_ID,"rollLocked"))actor.sheet?.close();if(app?.rendered&&(!app._selectedCharacterActorId||app._selectedCharacterActorId===actor.id))app.render({force:true});});
   Hooks.on("preCreateChatMessage",(message,chatData,options,userId)=>{
     const actorId=message.speaker?.actorId??chatData?.speaker?.actorId;
     const actor=actorId?game.actors.get(actorId):null;
