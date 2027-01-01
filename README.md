@@ -11,8 +11,14 @@ A GM-assisted set of tools for managing Safe Rooms, Personal Spaces, character-r
 - Set upgrade costs, coupon requirements, and floor restrictions.
 - Review player upgrade requests and approve or reject them.
 - Detect token targeting and untargeting activity on the active scene.
-- Detect DCC attack rolls from their attack-card data and record the attacker and targeted tokens.\n- If an attack card does not identify its attacker, let the GM target the attacking token and resolve it through a fallback control.\n- Apply strike review to PC, NPC, and mob Actors, not only player characters.
-- Select a painted Foundry Region as the Safe Room boundary and a second Region as the outside destination.\n- Notify the GM when a DCC attack card is detected inside the Safe Room and let the GM assign strike one, two, or three.\n- Lock the offending Actor after strike one or two until the GM releases the lock.\n- On strike three, teleport the offending token to the configured outside Region using Foundry Region teleportation.\n- Review pending strike notifications, locked Actors, and recent combat activity in the GM panel.
+- Detect DCC attack rolls from their attack-card data and record the attacker and targeted tokens.
+- If an attack card does not identify its attacker, let the GM target the attacking token and resolve it through a fallback control.
+- Apply strike review to PC, NPC, and mob Actors, not only player characters.
+- Select a painted Foundry Region as the Safe Room boundary and a second Region as the outside destination.
+- Notify the GM when a DCC attack card is detected inside the Safe Room and let the GM assign strike one, two, or three.
+- Lock the offending Actor after strike one or two until the GM releases the lock.
+- On strike three, teleport the offending token to the configured outside Region using Foundry Region teleportation.
+- Review pending strike notifications, locked Actors, and recent combat activity in the GM panel.
 
 ## Personal Spaces
 
