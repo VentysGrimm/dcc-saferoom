@@ -13,6 +13,7 @@
     if (!check.compatible) { core.diagnostics.report("warn", "module-incompatible", ID + " cannot use this Core/Foundry version.", check); return; }
     core.registry.register(ID, { title: "DCC Safe Room", version: game.modules.get(ID)?.version ?? "unknown", apiVersion: 1, capabilities: CAPABILITIES });
     core.registry.setStatus(ID, "active");
+    Hooks.on("updateSetting", setting => { if (setting.key === ID + ".state") emit("saferoom.state.changed", { state: game.settings.get(ID, "state") }); });
     for (const [hook, topic] of [
       ["dccSafeRoom:stateChanged", "saferoom.state.changed"],
       ["dccSafeRoom:requestCreated", "saferoom.request.created"],
