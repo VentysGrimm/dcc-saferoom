@@ -10,7 +10,7 @@
     core = game.dccCore;
     if (!core) return console.info("DCC Safe Room | DCC Core not active; standalone mode retained.");
     const check = core.compatibility.check({ moduleId: ID, requiredApi: 1, minimumFoundry: 14, maximumFoundry: 14 });
-    if (!check.compatible) return core.registry.setStatus(ID, "incompatible", check);
+    if (!check.compatible) { core.diagnostics.report("warn", "module-incompatible", ID + " cannot use this Core/Foundry version.", check); return; }
     core.registry.register(ID, { title: "DCC Safe Room", version: game.modules.get(ID)?.version ?? "unknown", apiVersion: 1, capabilities: CAPABILITIES });
     core.registry.setStatus(ID, "active");
     for (const [hook, topic] of [
