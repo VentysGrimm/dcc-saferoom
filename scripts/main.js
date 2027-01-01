@@ -561,7 +561,20 @@ function lootBoxOpeningAllowed(box,sheet,button){
   if(!sheetItem||sheetItem.id!==box.id||sheetItem.parent?.id!==actor.id)return false;
   if(!actor.items?.get(box.id)||actor.items.get(box.id).id!==box.id)return false;
   const sheetElement=sheet.element?.[0]??sheet.element;
-  return !!(sheetElement?.contains?.(button));
+  if(!sheetElement?.contains?.(button))return false;
+
+  // The box stays locked until its owner's token is physically inside a
+  // configured Safe Room Region or that owner's assigned Personal Space Region.
+  const d=data();
+  const personalSpace=Object.values(d.players).find(space=>space.actorId===actor.id);
+  const regionIds=[d.safeRoom?.regionId,personalSpace?.regionId].filter(Boolean);
+  if(!canvas.scene||!regionIds.length)return false;
+  const regions=regionIds.map(id=>canvas.scene.regions?.get(id)).filter(Boolean);
+  if(!regions.length)return false;
+  const tokens=canvas.tokens?.placeables?.filter(token=>
+    token.actor?.id===actor.id||token.document?.actorId===actor.id
+  )??[];
+  return tokens.some(token=>regions.some(region=>token.document?.testInsideRegion?.(region)));
 }
 function installLootBoxItemSheetGate(){
   if(!game.user.isGM||document.body.dataset.dccSafeRoomLootGate==="true")return;
@@ -578,7 +591,7 @@ function installLootBoxItemSheetGate(){
   },true);
 }
 Hooks.once("ready",()=>{
-  game.dccSafeRoom={open:()=>{app??=new SafeRoomApp();return app.render({force:true});},getData:data,saveData:save,version:"0.10.0"};
+  game.dccSafeRoom={open:()=>{app??=new SafeRoomApp();return app.render({force:true});},getData:data,saveData:save,version:"0.11.0"};
   installLootBoxItemSheetGate();
   game.keybindings.register(MODULE_ID,"open",{name:"Open Safe Room Manager",editable:[{key:"KeyR",modifiers:["CTRL","SHIFT"]}],onDown:()=>{game.dccSafeRoom.open();return true;},restricted:false});
   Hooks.on("dccSystemAI:lootForgeImported",(entries,payload)=>{
