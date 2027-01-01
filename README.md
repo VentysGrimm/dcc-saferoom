@@ -16,8 +16,14 @@ A GM-assisted set of tools for managing Safe Rooms, Personal Spaces, character-r
 
 ## Personal Spaces
 
-- Track each character's Personal Space and its progression.
-- Manage rooms, installations, specialized equipment, and crafting facilities.
+- Link each Personal Space to its crawler's PC Actor and use the Actor's live DCC data for room activities.
+- Present the Personal Space as an Actor-linked workspace with its rooms, crafting tables, installations, and character information.
+- Configure room activities as Skill Checks, Stat Checks, or passive activities that do not require a roll.
+- Roll configured Skill and Stat Checks through the DCC system's native roll engine.
+- Show crafting-table tier bonuses alongside configured crafting checks so they can be included in the DCC roll dialog.
+- Let the GM attach custom buff options to specific installed improvements.
+- Apply selected buffs as DCC system Feature items on the linked Actor, so the system's normal modifier engine handles them.
+- Keep GM-applied buffs active until the GM removes them.
 - Track each player's Gold, Personal Space Coupons, Room Coupons, and Crafting Table Upgrade Coupons.
 - Record purchases, redemptions, and upgrade history.
 - Keep character resources and Personal Space upgrades organized separately for each player.
