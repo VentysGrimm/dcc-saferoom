@@ -10,6 +10,9 @@ A GM-assisted set of tools for managing Safe Rooms, Personal Spaces, character-r
 - Maintain a configurable catalog of rooms, installations, furniture, and upgrades.
 - Set upgrade costs, coupon requirements, and floor restrictions.
 - Review player upgrade requests and approve or reject them.
+- Detect token targeting and untargeting activity on the active scene.
+- Detect DCC attack rolls from their attack-card data and record the attacker and targeted tokens.
+- Review recent targeting and attack activity in a GM-only activity log.
 
 ## Personal Spaces
 
