@@ -320,6 +320,7 @@ async function recordAttackMessage(message) {
   }
   await recordCombatEvent({
     kind: "attack",
+    label: "Attack roll",
     messageId: message.id,
     userName: game.users.get(message.author?.id)?.name ?? message.author?.name ?? "Unknown",
     actorName: attacker?.name ?? message.speaker?.alias ?? "Unknown attacker",
@@ -334,7 +335,7 @@ Hooks.once("init",()=>{
   game.settings.registerMenu(MODULE_ID,"manager",{name:"Safe Room Manager",label:"Open Manager",hint:"Manage Safe Rooms and Personal Spaces.",icon:"fa-solid fa-door-open",type:SafeRoomApp,restricted:false});
 });
 Hooks.once("ready",()=>{
-  game.dccSafeRoom={open:()=>{app??=new SafeRoomApp();return app.render({force:true});},getData:data,saveData:save,version:"0.4.0"};
+  game.dccSafeRoom={open:()=>{app??=new SafeRoomApp();return app.render({force:true});},getData:data,saveData:save,version:"0.6.0"};
   game.keybindings.register(MODULE_ID,"open",{name:"Open Safe Room Manager",editable:[{key:"KeyR",modifiers:["CTRL","SHIFT"]}],onDown:()=>{game.dccSafeRoom.open();return true;},restricted:false});
   Hooks.on("dccSystemAI:lootForgeImported",(entries,payload)=>{
     if(!game.user.isGM||!Array.isArray(entries))return;
@@ -350,6 +351,7 @@ Hooks.once("ready",()=>{
     if (!user || user.id !== game.user.id || !token) return;
     const payload = {
       kind: "target",
+      label: targeted ? "Token targeted" : "Token untargeted",
       userName: user.name,
       actorName: token.actor?.name ?? token.name ?? "Unknown token",
       tokenName: token.name ?? token.actor?.name ?? "Unknown token",
