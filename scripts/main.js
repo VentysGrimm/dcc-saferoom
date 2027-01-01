@@ -248,6 +248,7 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
     const item=this.findSpaceImprovement(space,target.dataset.kind,target.dataset.id);
     const activity=item?.activities?.find(x=>x.id===target.dataset.activityId);
     if(!activity)return ui.notifications.warn("Room activity was not found.");
+    if(!space.unlocked&&!game.user.isGM)return ui.notifications.warn("This Personal Space is locked.");
     if(!space.actorId)return ui.notifications.warn("Link a PC Actor to this Personal Space first.");
     const actor=game.actors.get(space.actorId);
     if(!actor)return ui.notifications.warn("The linked Actor could not be found.");
@@ -259,7 +260,8 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
     const normalize=value=>String(value??"").toLowerCase().replace(/[^a-z0-9]/g,"");
     const skill=actor.items.find(i=>["skill","spell"].includes(i.type)&&normalize(i.name)===normalize(activity.skillName));
     if(!skill)return ui.notifications.warn("The linked Actor does not have "+activity.skillName+" on its sheet.");
-    const guidance=[activity.difficulty!==null&&activity.difficulty!==undefined?"Set Difficulty to "+activity.difficulty:null,Number(activity.tableTierBonus)>0?"Add the crafting table tier bonus of +"+activity.tableTierBonus+" to the situational modifier":null].filter(Boolean);
+    const tableTierBonus=target.dataset.kind==="table"?Math.max(0,Number(item.tableLevel)||Number(activity.tableTierBonus)||0):Number(activity.tableTierBonus)||0;
+    const guidance=[activity.difficulty!==null&&activity.difficulty!==undefined?"Set Difficulty to "+activity.difficulty:null,tableTierBonus>0?"Add the crafting table tier bonus of +"+tableTierBonus+" to the situational modifier":null].filter(Boolean);
     if(guidance.length)ui.notifications.info(guidance.join("; ")+".");
     return dice.rollSkillCheck(actor,skill);
   }
@@ -277,7 +279,8 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
     if(targetType==="resource"&&!["dr","move","step","hb.max","mana.max"].includes(targetName))return ui.notifications.warn("Unsupported resource target.");
     const value=await promptValue("Bonus value (number)","1");if(value===null)return;
     if(!Number.isFinite(Number(value))||Number(value)===0)return ui.notifications.warn("Buff value must be a non-zero number.");
-    item.buffs??=[];item.buffs.push({id:foundry.utils.randomID(),name,targetType,target:targetName,mode:"add",value:String(value),description:"GM-configured Personal Space benefit."});
+    const normalizedTarget=targetType==="skillRank"?targetName:targetName.toLowerCase();
+    item.buffs??=[];item.buffs.push({id:foundry.utils.randomID(),name,targetType,target:normalizedTarget,mode:"add",value:String(value),description:"GM-configured Personal Space benefit."});
     await save(d);this.render({force:true});
   }
   async applySpaceBuff(event,target){
@@ -313,11 +316,11 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
     await save(d);this.render({force:true});
   }
   async requestUpgrade(event,target){
-    const d=data(),item=d.catalog.find(x=>x.id===target.dataset.id&&x.enabled),s=spaceFor(d);
+    const d=data(),ownerId=game.user.isGM?(this._selectedSpaceOwnerId??game.user.id):game.user.id,item=d.catalog.find(x=>x.id===target.dataset.id&&x.enabled),s=spaceFor(d,ownerId);
     if(!item||!s.unlocked)return ui.notifications.warn("A GM must unlock your Personal Space first.");
     if(Number(d.campaign.floor)<Number(item.minFloor??1))return ui.notifications.warn("This upgrade is not available on the current Floor.");
     const note=await promptValue("Request details (optional)")??"";
-    d.requests.push({id:foundry.utils.randomID(),userId:game.user.id,playerName:game.user.name,itemId:item.id,name:item.name,description:item.description,note,status:"pending",source:"player-request",createdAt:now()});
+    d.requests.push({id:foundry.utils.randomID(),userId:ownerId,playerName:game.users.get(ownerId)?.name??game.user.name,itemId:item.id,name:item.name,description:item.description,note,status:"pending",source:game.user.isGM?"gm-request":"player-request",createdAt:now()});
     await save(d);ui.notifications.info("Request sent to the GM.");this.render({force:true});
   }
   async approve(event,target){
