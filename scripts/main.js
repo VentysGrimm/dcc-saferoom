@@ -46,24 +46,24 @@ function defaultCatalog() {
 }
 function defaults() {
   return {
-    schemaVersion:4,
+    schemaVersion:5,
     campaign:{floor:1,safeRoomName:"Current Safe Room",personalSpaceUnlockFloor:3},
-    safeRoom:{name:"Current Safe Room",gmNotes:"",facilities:[
+    safeRoom:{name:"Current Safe Room",gmNotes:"",regionId:"",exitRegionId:"",facilities:[
       {id:foundry.utils.randomID(),name:"Bopca food service",notes:"GM-configured service."},
       {id:foundry.utils.randomID(),name:"Common-area entertainment",notes:"Shared screens and entertainment."},
       {id:foundry.utils.randomID(),name:"Rented magical beds",notes:"Availability and price set by GM."}
     ]},
-    players:{},requests:[],audit:[],catalog:defaultCatalog(),redeemedTicketIds:[],combatEvents:[]
+    players:{},requests:[],audit:[],catalog:defaultCatalog(),redeemedTicketIds:[],combatEvents:[],pendingStrikes:[],actorLocks:{}
   };
 }
 function migrate(d) {
   const base=defaults();
-  d.schemaVersion=4;
+  d.schemaVersion=5;
   d.campaign={...base.campaign,...(d.campaign??{})};
   d.safeRoom={...base.safeRoom,...(d.safeRoom??{})};
   d.players??={}; d.requests??=[]; d.audit??=[]; d.catalog??=base.catalog;
   for(const item of base.catalog)if(!d.catalog.some(existing=>existing.id===item.id))d.catalog.push(deep(item));
-  d.redeemedTicketIds??=[]; d.combatEvents??=[];
+  d.redeemedTicketIds??=[]; d.combatEvents??=[]; d.pendingStrikes??=[]; d.actorLocks??={};
   for(const [id,s] of Object.entries(d.players)) {
     s.ownerId??=id; s.profile={className:"",raceName:"",notes:"",...(s.profile??{})}; s.rooms??=[]; s.installations??=[]; s.craftingTables??=[]; s.tickets??=[];
     s.resources={gold:0,personalSpaceCoupons:0,roomCoupons:0,craftingTableUpgradeCoupons:0,personalSpaceUpgradeTickets:0,...(s.resources??{})};
@@ -123,6 +123,8 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
       redeemTicket:SafeRoomApp.prototype.redeemTicket,
       addCatalogItem:SafeRoomApp.prototype.addCatalogItem,
       updateFloor:SafeRoomApp.prototype.updateFloor,
+      assignStrike:SafeRoomApp.prototype.assignStrike,
+      releaseActorLock:SafeRoomApp.prototype.releaseActorLock,
     }
   };
   static PARTS={main:{template:`modules/${MODULE_ID}/templates/main.hbs`}};
@@ -134,6 +136,9 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
     const loot=api?.loot?.getRecords?.()??[];
     const tickets=loot.filter(isTicket).filter(t=>!d.redeemedTicketIds.includes(t.id)&&t.status==="available");
     const actors=game.actors.contents.filter(a=>a.type==="pc").map(a=>({id:a.id,name:a.name}));
+    const regions=(canvas.scene?.regions?.contents??[]).map(r=>({id:r.id,name:r.name||r.id,safeSelected:r.id===d.safeRoom.regionId,exitSelected:r.id===d.safeRoom.exitRegionId}));
+    const pendingStrikes=[...(d.pendingStrikes??[])].filter(x=>x.status==="pending").reverse();
+    const actorLocks=Object.entries(d.actorLocks??{}).map(([actorUuid,lock])=>({actorUuid,actorName:game.actors.get(lock.actorId)?.name??lock.actorName??actorUuid,strikes:lock.strikes??0,lockedAt:lock.lockedAt}));
     const players=game.users.contents.filter(u=>!u.isGM).map(u=>({id:u.id,name:u.name}));
     const selectedActor=game.dccSafeRoom?.characterBuilder?.getActor(this._selectedCharacterActorId);
     const actorAnalysis=selectedActor?game.dccSafeRoom.characterBuilder.analyze(selectedActor):null;
@@ -148,7 +153,7 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
       tickets,actors,players,characterActors,selectedActorId:selectedActor?.id??"",actorAnalysis,actorPathStatus,
       buildRules:game.dccSafeRoom?.characterBuilder?.rules,buildBenefits:game.dccSafeRoom?.characterBuilder?.benefits??[],
       buildDetriments:game.dccSafeRoom?.characterBuilder?.detriments??[],
-      apiVersion:api?"connected":"not-connected",redeemedTickets:d.redeemedTicketIds.length,combatEvents:[...(d.combatEvents??[])].slice(-40).reverse()};
+      apiVersion:api?"connected":"not-connected",redeemedTickets:d.redeemedTicketIds.length,combatEvents:[...(d.combatEvents??[])].slice(-40).reverse(),regions,pendingStrikes,actorLocks};
   }
   async _onRender(context,options){
     await super._onRender(context,options);
@@ -176,6 +181,8 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
     const fd=new FormData(target.closest("form")),d=data();
     d.safeRoom.name=String(fd.get("safeRoomName")||"Current Safe Room");
     d.safeRoom.gmNotes=String(fd.get("safeRoomNotes")||"");
+    d.safeRoom.regionId=String(fd.get("safeRoomRegionId")||"");
+    d.safeRoom.exitRegionId=String(fd.get("exitRegionId")||"");
     d.campaign.floor=Math.max(1,Math.trunc(Number(fd.get("floor")||1)));
     d.campaign.personalSpaceUnlockFloor=Math.max(1,Math.trunc(Number(fd.get("unlockFloor")||3)));
     d.campaign.safeRoomName=d.safeRoom.name;
@@ -247,6 +254,49 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
     const d=data();d.catalog.push({id:foundry.utils.randomID(),name,kind:"installation",category,description:"GM-defined upgrade.",costGold:Math.trunc(gold),costTickets:Math.trunc(tickets),costCoupons:0,couponField:"",minFloor:d.campaign.floor,enabled:true});
     await save(d);this.render({force:true});
   }
+  async assignStrike(event,target){
+    if(!game.user.isGM)return;
+    const d=data(),pending=d.pendingStrikes.find(x=>x.id===target.dataset.id);
+    if(!pending||pending.status!=="pending")return;
+    const strike=Math.max(1,Math.min(3,Number(target.dataset.strike)||0));
+    const actor=await fromUuid(pending.actorUuid).catch(()=>null);
+    if(!actor||actor.documentName!=="Actor")return ui.notifications.warn("The attacking Actor could not be resolved.");
+    pending.status="reviewed";pending.strike=strike;pending.reviewedAt=now();pending.reviewedBy=game.user.name;
+    if(strike<3){
+      const previous=d.actorLocks[actor.uuid]??{};
+      const ownershipBackup=previous.ownershipBackup??deep(actor.ownership??{});
+      const lockedOwnership={...(actor.ownership??{}),default:0};
+      for(const user of game.users.contents)if(!user.isGM)lockedOwnership[user.id]=0;
+      await actor.update({ownership:lockedOwnership,"flags.dcc-saferoom.rollLocked":true,"flags.dcc-saferoom.strikes":Math.max(strike,previous.strikes??0)});
+      d.actorLocks[actor.uuid]={actorId:actor.id,actorName:actor.name,strikes:Math.max(strike,previous.strikes??0),lockedAt:previous.lockedAt??now(),ownershipBackup};
+      ui.notifications.warn(actor.name+" locked by Safe Room strike "+strike+". GM release required.");
+    }else{
+      const exitRegion=canvas.scene?.regions?.get(d.safeRoom.exitRegionId);
+      if(!exitRegion)return ui.notifications.error("Strike three recorded, but no Exit Region is configured. Select an outside destination Region in Safe Room settings.");
+      try{
+        const token=await fromUuid(pending.tokenUuid).catch(()=>null);
+        const tokenDoc=token?.documentName==="Token"?token:canvas.scene?.tokens?.contents.find(t=>t.actor?.id===actor.id);
+        if(!tokenDoc)return ui.notifications.error("Strike three recorded, but the offending token could not be found on this Scene.");
+        await exitRegion.teleportToken(tokenDoc,{placement:"random",snap:true,avoidOccupied:true});
+        await actor.unsetFlag(MODULE_ID,"rollLocked");await actor.unsetFlag(MODULE_ID,"strikes");
+        delete d.actorLocks[actor.uuid];
+        ui.notifications.info(actor.name+" removed from the Safe Room using the configured Exit Region.");
+      }catch(error){pending.status="pending";pending.strike=null;notifyError(error);return;}
+    }
+    await save(d);this.render({force:true});
+  }
+  async releaseActorLock(event,target){
+    if(!game.user.isGM)return;
+    const d=data(),actorUuid=target.dataset.actorUuid,lock=d.actorLocks[actorUuid];
+    if(!lock)return;
+    const actor=await fromUuid(actorUuid).catch(()=>null);
+    if(actor){
+      await actor.update({ownership:lock.ownershipBackup??actor.ownership,"flags.dcc-saferoom.rollLocked":false});
+      await actor.unsetFlag(MODULE_ID,"strikes");
+    }
+    delete d.actorLocks[actorUuid];
+    await save(d);ui.notifications.info((lock.actorName??"Actor")+" unlocked.");this.render({force:true});
+  }
   async updateFloor(event,target){
     if(!game.user.isGM)return;
     const d=data();d.campaign.floor=Math.max(1,Math.trunc(Number(target.dataset.floor)||d.campaign.floor));
@@ -306,36 +356,40 @@ async function recordCombatEvent(entry) {
 }
 async function recordAttackMessage(message) {
   if (!game.user.isGM || !message || message.flags?.["dcc-saferoom"]?.tracked) return;
-  const attackerUuid = message.getFlag("carl-rpg", "attackerUuid");
-  const targetUuids = message.getFlag("carl-rpg", "targetUuids") ?? [];
-  if (!attackerUuid && !targetUuids.length) return;
-  let attacker = null;
-  try { attacker = attackerUuid ? await fromUuid(attackerUuid) : null; } catch (_) {}
-  const targets = [];
-  for (const uuid of targetUuids) {
-    try {
-      const token = await fromUuid(uuid);
-      if (token) targets.push(token.name ?? token.actor?.name ?? uuid);
-    } catch (_) { targets.push(uuid); }
+  const attackerUuid=message.getFlag("carl-rpg","attackerUuid");
+  const targetUuids=message.getFlag("carl-rpg","targetUuids")??[];
+  if(!attackerUuid&&!targetUuids.length)return;
+  let attacker=null;try{attacker=attackerUuid?await fromUuid(attackerUuid):null;}catch(_){}
+  const actor=attacker?.actor??(attacker?.documentName==="Actor"?attacker:null);
+  const tokenDoc=attacker?.documentName==="Token"?attacker:(actor?canvas.scene?.tokens?.contents.find(t=>t.actor?.id===actor.id):null);
+  const targets=[];
+  for(const uuid of targetUuids){try{const token=await fromUuid(uuid);if(token)targets.push(token.name??token.actor?.name??uuid);}catch(_){targets.push(uuid);}}
+  const d=data(),safeRegion=canvas.scene?.regions?.get(d.safeRoom.regionId);
+  const insideSafeRoom=!!(safeRegion&&tokenDoc?.testInsideRegion?.(safeRegion));
+  const entry={id:foundry.utils.randomID(),kind:"attack",label:"Attack roll detected",messageId:message.id,
+    userName:game.users.get(message.author?.id)?.name??message.author?.name??"Unknown",
+    actorName:actor?.name??attacker?.name??message.speaker?.alias??"Unknown attacker",
+    actorUuid:actor?.uuid??(attacker?.documentName==="Actor"?attacker.uuid:null),
+    tokenUuid:tokenDoc?.uuid??(attacker?.documentName==="Token"?attacker.uuid:null),
+    targets,targetCount:targets.length,itemName:message.flavor??message.getFlag("carl-rpg","skillName")??"Attack roll",
+    sceneName:canvas.scene?.name??"",at:now(),status:insideSafeRoom?"pending":"outside-safe-room"};
+  d.combatEvents??=[];d.combatEvents.push({...entry});d.combatEvents=d.combatEvents.slice(-100);
+  if(insideSafeRoom&&entry.actorUuid){
+    d.pendingStrikes??=[];
+    if(!d.pendingStrikes.some(p=>p.messageId===message.id))d.pendingStrikes.push(entry);
+    d.pendingStrikes=d.pendingStrikes.slice(-100);
   }
-  await recordCombatEvent({
-    kind: "attack",
-    label: "Attack roll",
-    messageId: message.id,
-    userName: game.users.get(message.author?.id)?.name ?? message.author?.name ?? "Unknown",
-    actorName: attacker?.name ?? message.speaker?.alias ?? "Unknown attacker",
-    targets,
-    targetCount: targets.length,
-    itemName: message.flavor ?? message.getFlag("carl-rpg", "skillName") ?? "Attack roll",
-    sceneName: canvas.scene?.name ?? ""
-  });
+  await save(d);
+  if(insideSafeRoom)ui.notifications.warn("Safe Room: attack detected from "+entry.actorName+". Review and assign a strike in the GM panel.");
+  if(app?.rendered)app.render({force:true});
 }
+
 Hooks.once("init",()=>{
   game.settings.register(MODULE_ID,SETTING,{name:"DCC Safe Room data",scope:"world",config:false,type:Object,default:defaults()});
   game.settings.registerMenu(MODULE_ID,"manager",{name:"Safe Room Manager",label:"Open Manager",hint:"Manage Safe Rooms and Personal Spaces.",icon:"fa-solid fa-door-open",type:SafeRoomApp,restricted:false});
 });
 Hooks.once("ready",()=>{
-  game.dccSafeRoom={open:()=>{app??=new SafeRoomApp();return app.render({force:true});},getData:data,saveData:save,version:"0.6.0"};
+  game.dccSafeRoom={open:()=>{app??=new SafeRoomApp();return app.render({force:true});},getData:data,saveData:save,version:"0.7.0"};
   game.keybindings.register(MODULE_ID,"open",{name:"Open Safe Room Manager",editable:[{key:"KeyR",modifiers:["CTRL","SHIFT"]}],onDown:()=>{game.dccSafeRoom.open();return true;},restricted:false});
   Hooks.on("dccSystemAI:lootForgeImported",(entries,payload)=>{
     if(!game.user.isGM||!Array.isArray(entries))return;
@@ -343,6 +397,13 @@ Hooks.once("ready",()=>{
   });
   Hooks.on("dccSystemAI:ready",()=>{app?.render({force:true});});
   Hooks.on("updateActor",(actor)=>{if(app?.rendered&&(!app._selectedCharacterActorId||app._selectedCharacterActorId===actor.id))app.render({force:true});});
+  Hooks.on("preCreateChatMessage",(message,chatData,options,userId)=>{
+    const actorId=message.speaker?.actorId??chatData?.speaker?.actorId;
+    const actor=actorId?game.actors.get(actorId):null;
+    if(!actor?.getFlag(MODULE_ID,"rollLocked"))return;
+    if(userId===game.user.id)ui.notifications.error(actor.name+" is locked by the GM. Chat roll cards are blocked until released.");
+    return false;
+  });
   game.socket.on(COMBAT_SOCKET, payload => {
     if (!game.user.isGM || payload?.kind !== "target") return;
     recordCombatEvent(payload).catch(notifyError);
