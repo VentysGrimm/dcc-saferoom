@@ -24,13 +24,19 @@ A GM-assisted set of tools for managing Safe Rooms, Personal Spaces, character-r
 
 - Link each Personal Space to its crawler's PC Actor.
 - Display the character's race, class, Stats, Skills, and Spells alongside the rooms and facilities they own.
-- Let the GM configure Skill Checks, Stat Checks, and passive activities for each installed room or facility.
+- Let the GM configure Skill Checks, Stat Checks, custom roll-formula checks, and passive activities for each installed room or facility.
+- Let the GM add related buff options while creating custom checks, then apply or remove those buffs on the linked character.
+- Assign a painted Foundry Region to each Personal Space for location-based access.
 - Roll Skill and Stat Checks using the character's DCC rules and current character data.
 - Show crafting-table tier bonuses for crafting checks.
 - Let the GM define buff options for individual improvements and apply or remove those buffs on the linked character.
 - Keep each character's rooms, crafting facilities, upgrades, and resources organized in one place.
 - Track Gold, Personal Space Coupons, Room Coupons, Crafting Table Upgrade Coupons, and upgrade tickets.
 - Record purchases, redemptions, and upgrade history.
+
+## Loot Box Access
+
+- Require a crawler's token to be inside the painted Safe Room Region or that crawler's assigned Personal Space Region before the GM can open an inventory loot box.
 
 ## Character Analysis
 
