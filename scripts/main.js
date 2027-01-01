@@ -141,6 +141,7 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
   async _prepareContext(){
     const d=data();
     const defaultOwnerId=game.user.isGM?(this._selectedSpaceOwnerId??Object.keys(d.players).find(id=>!game.users.get(id)?.isGM)??game.user.id):game.user.id;
+    if(game.user.isGM&&!this._selectedSpaceOwnerId)this._selectedSpaceOwnerId=defaultOwnerId;
     const me=spaceFor(d,defaultOwnerId);
     const spaces=Object.entries(d.players).map(([userId,s])=>({...s,userId,ownerName:game.users.get(userId)?.name??userId}));
     const spaceOwnerChoices=game.users.contents.filter(u=>!u.isGM).map(u=>({id:u.id,name:u.name,selected:u.id===defaultOwnerId}));
