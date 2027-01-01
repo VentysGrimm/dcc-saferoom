@@ -1,8 +1,8 @@
 {
   "id": "dcc-saferoom",
   "title": "DCC Safe Room & Personal Space",
-  "description": "GM-assisted Safe Room and Personal Space management with Actor-sheet class/race analysis, custom race/class build validation, and token-targeting detection, GM strike review, Actor locks, Region-based Safe Room enforcement, and Actor-linked Personal Space activities and buffs.",
-  "version": "0.8.0",
+  "description": "GM-assisted Safe Room and Personal Space management with Actor-linked checks and buffs, and loot-box opening restricted to painted Safe Room or Personal Space Regions.",
+  "version": "0.9.0",
   "compatibility": {
     "minimum": "14",
     "verified": "14",
