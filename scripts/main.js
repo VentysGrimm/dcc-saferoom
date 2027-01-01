@@ -147,6 +147,9 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
     const spaceActorChoices=game.actors.contents.filter(a=>a.type==="pc"&&(game.user.isGM||a.testUserPermission(game.user,"OWNER"))).map(a=>({id:a.id,name:a.name,selected:a.id===me.actorId}));
     const linkedActor=me.actorId?game.actors.get(me.actorId):null;
     const linkedActorStats=linkedActor?Object.entries(linkedActor.system?.stats??{}).map(([key,stat])=>({key,label:stat.label??key.toUpperCase(),value:stat.value,mod:stat.mod})):[];
+    const linkedActorSkills=linkedActor?linkedActor.items.filter(i=>["skill","spell"].includes(i.type)).map(i=>({id:i.id,name:i.name,rank:i.system.rank??0,type:i.type})).sort((a,b)=>a.name.localeCompare(b.name)):[];
+    const linkedActorClass=linkedActor?.items?.get(linkedActor.system?.class)?.name??"";
+    const linkedActorRace=linkedActor?.items?.get(linkedActor.system?.race)?.name??"";
     const decorateImprovement=item=>({...item,activities:(item.activities??[]).map(activity=>({...activity})),buffs:(item.buffs??[]).map(buff=>({...buff,appliedItemId:linkedActor?.items?.find(i=>i.getFlag(MODULE_ID,"spaceBuffId")===buff.id)?.id??""}))});
     me.rooms=me.rooms.map(decorateImprovement);me.craftingTables=me.craftingTables.map(table=>({...decorateImprovement(table),upgrades:(table.upgrades??[]).map(decorateImprovement)}));me.installations=me.installations.map(decorateImprovement);
     const api=systemAI();
@@ -164,7 +167,7 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
     const actorPathStatus=game.settings.get(MODULE_ID,"actorFieldPaths")??{class:"system.class",race:"system.race"};
     const ck=String(me.profile.className||"").toLowerCase(),rk=String(me.profile.raceName||"").toLowerCase();
     const recommended=d.catalog.filter(x=>x.enabled&&Number(x.minFloor??1)<=Number(d.campaign.floor??1)&&((x.classTags||[]).some(t=>ck&&ck.includes(t))||(x.raceTags||[]).some(t=>rk&&rk.includes(t))));
-    return {isGM:game.user.isGM,campaign:d.campaign,safeRoom:d.safeRoom,personal:me,personalUnlocked:me.unlocked,spaceOwnerChoices,spaceActorChoices,linkedActor:linkedActor?{id:linkedActor.id,name:linkedActor.name,type:linkedActor.type,uuid:linkedActor.uuid,items:linkedActor.items.contents.filter(i=>i.getFlag(MODULE_ID,"spaceBuffId")).map(i=>({id:i.id,name:i.name,description:i.system.description}))}:null,linkedActorStats,
+    return {isGM:game.user.isGM,campaign:d.campaign,safeRoom:d.safeRoom,personal:me,personalUnlocked:me.unlocked,spaceOwnerChoices,spaceActorChoices,linkedActor:linkedActor?{id:linkedActor.id,name:linkedActor.name,type:linkedActor.type,uuid:linkedActor.uuid,items:linkedActor.items.contents.filter(i=>i.getFlag(MODULE_ID,"spaceBuffId")).map(i=>({id:i.id,name:i.name,description:i.system.description}))}:null,linkedActorStats,linkedActorSkills,linkedActorClass,linkedActorRace,
       catalog:d.catalog.filter(x=>x.enabled&&Number(x.minFloor??1)<=Number(d.campaign.floor??1)),recommended,allCatalog:d.catalog,spaces,
       requests:d.requests.map(r=>({...r,pending:r.status==="pending"})),floor:d.campaign.floor,
       systemAIActive:!!api,shops:shops.filter(s=>s.status==="open"||game.user.isGM&&s.status!=="hidden"),
@@ -255,7 +258,8 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
     const normalize=value=>String(value??"").toLowerCase().replace(/[^a-z0-9]/g,"");
     const skill=actor.items.find(i=>["skill","spell"].includes(i.type)&&normalize(i.name)===normalize(activity.skillName));
     if(!skill)return ui.notifications.warn("The linked Actor does not have "+activity.skillName+" on its sheet.");
-    if(Number(activity.tableTierBonus)>0)ui.notifications.info("Add the crafting table tier bonus of +"+activity.tableTierBonus+" to the situational modifier in the DCC roll dialog.");
+    const guidance=[activity.difficulty!==null&&activity.difficulty!==undefined?"Set Difficulty to "+activity.difficulty:null,Number(activity.tableTierBonus)>0?"Add the crafting table tier bonus of +"+activity.tableTierBonus+" to the situational modifier":null].filter(Boolean);
+    if(guidance.length)ui.notifications.info(guidance.join("; ")+".");
     return dice.rollSkillCheck(actor,skill);
   }
   async addSpaceBuff(event,target){
