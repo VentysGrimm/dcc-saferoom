@@ -522,7 +522,7 @@ Hooks.once("init",()=>{
   game.settings.registerMenu(MODULE_ID,"manager",{name:"Safe Room Manager",label:"Open Manager",hint:"Manage Safe Rooms and Personal Spaces.",icon:"fa-solid fa-door-open",type:SafeRoomApp,restricted:false});
 });
 Hooks.once("ready",()=>{
-  game.dccSafeRoom={open:()=>{app??=new SafeRoomApp();return app.render({force:true});},getData:data,saveData:save,version:"0.7.0"};
+  game.dccSafeRoom={open:()=>{app??=new SafeRoomApp();return app.render({force:true});},getData:data,saveData:save,version:"0.8.0"};
   game.keybindings.register(MODULE_ID,"open",{name:"Open Safe Room Manager",editable:[{key:"KeyR",modifiers:["CTRL","SHIFT"]}],onDown:()=>{game.dccSafeRoom.open();return true;},restricted:false});
   Hooks.on("dccSystemAI:lootForgeImported",(entries,payload)=>{
     if(!game.user.isGM||!Array.isArray(entries))return;
