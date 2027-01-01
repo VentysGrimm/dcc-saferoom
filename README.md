@@ -37,8 +37,9 @@ A GM-assisted set of tools for managing Safe Rooms, Personal Spaces, character-r
 ## Loot Box Access
 
 - Restrict the opening action to the specific loot box's own item sheet.
-- Verify that the selected box is an actual embedded item in a character Actor's inventory before allowing the GM to open it.
-- Leave box placement and contents preparation under GM control; no painted Region or token-position requirement is imposed.
+- Verify that the selected box is an actual embedded item in a character Actor's inventory.
+- Keep the box locked until its owning character's token is inside a GM-designated Safe Room Region or that character's assigned Personal Space Region on the active Scene.
+- The GM remains responsible for placing the box and preparing its contents; Loot Forge creation and placement are not restricted.
 
 ## Character Analysis
 
