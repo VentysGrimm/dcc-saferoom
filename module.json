@@ -3,47 +3,14 @@
   "title": "DCC Safe Room & Personal Space",
   "description": "GM-assisted Safe Room and Personal Space management with Actor-sheet class/race analysis, trait-based facility proposals, and custom race/class build validation.",
   "version": "0.5.0",
-  "compatibility": {
-    "minimum": "14",
-    "verified": "14",
-    "maximum": "14"
-  },
-  "authors": [
-    {
-      "name": "VentysGrimm"
-    }
-  ],
-  "esmodules": [
-    "scripts/main.js",
-    "scripts/character-engine.js"
-  ],
-  "styles": [
-    "styles/saferoom.css"
-  ],
-  "languages": [
-    {
-      "lang": "en",
-      "name": "English",
-      "path": "lang/en.json"
-    }
-  ],
+  "compatibility": { "minimum": "14", "verified": "14", "maximum": "14" },
+  "authors": [{ "name": "VentysGrimm" }],
+  "esmodules": ["scripts/main.js", "scripts/character-engine.js", "scripts/core-bridge.js"],
+  "styles": ["styles/saferoom.css"],
+  "languages": [{ "lang": "en", "name": "English", "path": "lang/en.json" }],
   "relationships": {
-    "systems": [
-      {
-        "id": "dungeon-crawler-carl",
-        "type": "system",
-        "compatibility": {
-          "minimum": "2.0.0",
-          "verified": "2.0.0"
-        }
-      }
-    ],
-    "recommends": [
-      {
-        "id": "dcc-systemai",
-        "type": "module"
-      }
-    ]
+    "systems": [{ "id": "dungeon-crawler-carl", "type": "system", "compatibility": { "minimum": "2.0.0", "verified": "2.0.0" } }],
+    "recommends": [{ "id": "dcc-systemai", "type": "module" }]
   },
   "url": "https://github.com/VentysGrimm/dcc-saferoom",
   "manifest": "https://raw.githubusercontent.com/VentysGrimm/dcc-saferoom/main/module.json",
