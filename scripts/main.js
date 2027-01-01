@@ -148,7 +148,7 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
     const spaceActorChoices=game.actors.contents.filter(a=>a.type==="pc"&&(game.user.isGM||a.testUserPermission(game.user,"OWNER"))).map(a=>({id:a.id,name:a.name,selected:a.id===me.actorId}));
     const linkedActor=me.actorId?game.actors.get(me.actorId):null;
     const linkedActorStats=linkedActor?Object.entries(linkedActor.system?.stats??{}).map(([key,stat])=>({key,label:stat.label??key.toUpperCase(),value:stat.value,mod:stat.mod})):[];
-    const linkedActorSkills=linkedActor?linkedActor.items.filter(i=>["skill","spell"].includes(i.type)).map(i=>({id:i.id,name:i.name,rank:i.system.rank??0,type:i.type})).sort((a,b)=>a.name.localeCompare(b.name)):[];
+    const linkedActorSkills=linkedActor?linkedActor.items.filter(i=>["skill","spell"].includes(i.type)).map(i=>({id:i.id,name:i.name,rank:(Object.values(linkedActor.system?.skills??{}).find(entry=>entry.itemId===i.id)?.rank??i.system.rank??0),type:i.type})).sort((a,b)=>a.name.localeCompare(b.name)):[];
     const linkedActorClass=linkedActor?.items?.get(linkedActor.system?.class)?.name??"";
     const linkedActorRace=linkedActor?.items?.get(linkedActor.system?.race)?.name??"";
     const decorateImprovement=item=>({...item,activities:(item.activities??[]).map(activity=>({...activity})),buffs:(item.buffs??[]).map(buff=>({...buff,appliedItemId:linkedActor?.items?.find(i=>i.getFlag(MODULE_ID,"spaceBuffId")===buff.id)?.id??""}))});
