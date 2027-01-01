@@ -575,10 +575,9 @@ function installLootBoxRegionGate(){
     const appElement=button.closest("[data-appid]");
     const sheet=Object.values(ui.windows??{}).find(app=>app.element?.contains(button))??(appElement?ui.windows?.[appElement.dataset.appid]:null);
     const box=sheet?.item;
-    if(!box||box.type!=="box")return;
-    if(lootBoxOpeningAllowed(box))return;
+    if(box?.type==="box"&&lootBoxOpeningAllowed(box))return;
     event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
-    ui.notifications.warn("Loot boxes can only be opened while the linked crawler's token is inside the painted Safe Room Region or their assigned Personal Space Region on the active scene.");
+    ui.notifications.warn(box?.type==="box"?"Loot boxes can only be opened while the linked crawler's token is inside the painted Safe Room Region or their assigned Personal Space Region on the active scene.":"Loot box location could not be verified. Open the box from its Actor sheet after selecting the correct active scene.");
   },true);
 }
 Hooks.once("ready",()=>{
