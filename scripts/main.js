@@ -124,6 +124,7 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
       addCatalogItem:SafeRoomApp.prototype.addCatalogItem,
       updateFloor:SafeRoomApp.prototype.updateFloor,
       assignStrike:SafeRoomApp.prototype.assignStrike,
+      bindAttackerToTarget:SafeRoomApp.prototype.bindAttackerToTarget,
       releaseActorLock:SafeRoomApp.prototype.releaseActorLock,
     }
   };
@@ -254,13 +255,33 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
     const d=data();d.catalog.push({id:foundry.utils.randomID(),name,kind:"installation",category,description:"GM-defined upgrade.",costGold:Math.trunc(gold),costTickets:Math.trunc(tickets),costCoupons:0,couponField:"",minFloor:d.campaign.floor,enabled:true});
     await save(d);this.render({force:true});
   }
+  async bindAttackerToTarget(event,target){
+    if(!game.user.isGM)return;
+    const d=data(),pending=d.pendingStrikes.find(x=>x.id===target.dataset.id);
+    if(!pending||pending.status!=="pending")return;
+    const selected=[...game.user.targets];
+    if(selected.length!==1)return ui.notifications.warn("Target exactly one token on the canvas as the attacker, then use this fallback.");
+    const placeable=selected[0],tokenDoc=placeable.document??placeable;
+    const safeRegion=canvas.scene?.regions?.get(d.safeRoom.regionId);
+    if(!safeRegion)return ui.notifications.warn("Select the painted Safe Room Region in Safe Room settings first.");
+    if(!tokenDoc.testInsideRegion?.(safeRegion))return ui.notifications.warn("The GM-targeted token is not inside the selected Safe Room Region.");
+    const actor=placeable.actor??tokenDoc.actor;
+    if(!actor)return ui.notifications.warn("The targeted token has no Actor.");
+    pending.actorUuid=actor.uuid;
+    pending.tokenUuid=tokenDoc.uuid;
+    pending.actorName=actor.name??tokenDoc.name;
+    pending.needsTargetFallback=false;
+    pending.fallbackResolvedAt=now();
+    pending.insideSafeRoom=true;
+    await save(d);ui.notifications.info("Attacker resolved as "+pending.actorName+". Assign the appropriate strike.");this.render({force:true});
+  }
   async assignStrike(event,target){
     if(!game.user.isGM)return;
     const d=data(),pending=d.pendingStrikes.find(x=>x.id===target.dataset.id);
     if(!pending||pending.status!=="pending")return;
     const strike=Math.max(1,Math.min(3,Number(target.dataset.strike)||0));
     const actor=await fromUuid(pending.actorUuid).catch(()=>null);
-    if(!actor||actor.documentName!=="Actor")return ui.notifications.warn("The attacking Actor could not be resolved.");
+    if(!actor||actor.documentName!=="Actor")return ui.notifications.warn("Resolve the attacker with the GM-targeting fallback before assigning a strike.");
     pending.status="reviewed";pending.strike=strike;pending.reviewedAt=now();pending.reviewedBy=game.user.name;
     if(strike<3){
       const previous=d.actorLocks[actor.uuid]??{};
@@ -360,29 +381,33 @@ async function recordAttackMessage(message) {
   if (!game.user.isGM || !message || message.flags?.["dcc-saferoom"]?.tracked) return;
   const attackerUuid=message.getFlag("carl-rpg","attackerUuid");
   const targetUuids=message.getFlag("carl-rpg","targetUuids")??[];
-  if(!attackerUuid&&!targetUuids.length)return;
-  let attacker=null;try{attacker=attackerUuid?await fromUuid(attackerUuid):null;}catch(_){}
-  const actor=attacker?.actor??(attacker?.documentName==="Actor"?attacker:null);
-  const tokenDoc=attacker?.documentName==="Token"?attacker:(actor?canvas.scene?.tokens?.contents.find(t=>t.actor?.id===actor.id):null);
+  let attacker=null;
+  try{attacker=attackerUuid?await fromUuid(attackerUuid):null;}catch(_){}
+  const speaker=message.speaker??{};
+  const actor=attacker?.actor??(attacker?.documentName==="Actor"?attacker:null)??(speaker.actorId?game.actors.get(speaker.actorId):null);
+  let tokenDoc=attacker?.documentName==="Token"?attacker:null;
+  if(!tokenDoc&&speaker.token&&canvas.scene?.tokens)tokenDoc=canvas.scene.tokens.get(speaker.token)??null;
+  if(!tokenDoc&&actor)tokenDoc=canvas.scene?.tokens?.contents.find(t=>t.actor?.id===actor.id)??null;
+  const safeRegion=canvas.scene?.regions?.get(data().safeRoom.regionId);
+  const insideSafeRoom=!!(safeRegion&&tokenDoc?.testInsideRegion?.(safeRegion));
   const targets=[];
   for(const uuid of targetUuids){try{const token=await fromUuid(uuid);if(token)targets.push(token.name??token.actor?.name??uuid);}catch(_){targets.push(uuid);}}
-  const d=data(),safeRegion=canvas.scene?.regions?.get(d.safeRoom.regionId);
-  const insideSafeRoom=!!(safeRegion&&tokenDoc?.testInsideRegion?.(safeRegion));
+  const d=data();
   const entry={id:foundry.utils.randomID(),kind:"attack",label:"Attack roll detected",messageId:message.id,
     userName:game.users.get(message.author?.id)?.name??message.author?.name??"Unknown",
-    actorName:actor?.name??attacker?.name??message.speaker?.alias??"Unknown attacker",
-    actorUuid:actor?.uuid??(attacker?.documentName==="Actor"?attacker.uuid:null),
-    tokenUuid:tokenDoc?.uuid??(attacker?.documentName==="Token"?attacker.uuid:null),
+    actorName:actor?.name??attacker?.name??speaker.alias??"Attacker not resolved",
+    actorUuid:actor?.uuid??null,tokenUuid:tokenDoc?.uuid??null,
     targets,targetCount:targets.length,itemName:message.flavor??message.getFlag("carl-rpg","skillName")??"Attack roll",
-    sceneName:canvas.scene?.name??"",at:now(),status:insideSafeRoom?"pending":"outside-safe-room"};
+    sceneName:canvas.scene?.name??"",at:now(),status:insideSafeRoom?"pending":(tokenDoc?"outside-safe-room":"needs-target-fallback"),
+    needsTargetFallback:!tokenDoc,insideSafeRoom};
   d.combatEvents??=[];d.combatEvents.push({...entry});d.combatEvents=d.combatEvents.slice(-100);
-  if(insideSafeRoom&&actor?.type==="pc"&&entry.actorUuid){
+  if(insideSafeRoom||!tokenDoc){
     d.pendingStrikes??=[];
     if(!d.pendingStrikes.some(p=>p.messageId===message.id))d.pendingStrikes.push(entry);
     d.pendingStrikes=d.pendingStrikes.slice(-100);
   }
   await save(d);
-  if(insideSafeRoom&&actor?.type==="pc")ui.notifications.warn("Safe Room: attack detected from "+entry.actorName+". Review and assign a strike in the GM panel.");
+  if(insideSafeRoom||!tokenDoc)ui.notifications.warn("Safe Room: attack detected. "+(tokenDoc?"Review and assign a strike to "+entry.actorName+".":"Target the attacking token on the canvas and use the GM-targeting fallback in the pending notification."));
   if(app?.rendered)app.render({force:true});
 }
 
