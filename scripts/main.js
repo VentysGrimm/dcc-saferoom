@@ -553,36 +553,33 @@ Hooks.once("init",()=>{
   game.settings.register(MODULE_ID,SETTING,{name:"DCC Safe Room data",scope:"world",config:false,type:Object,default:defaults()});
   game.settings.registerMenu(MODULE_ID,"manager",{name:"Safe Room Manager",label:"Open Manager",hint:"Manage Safe Rooms and Personal Spaces.",icon:"fa-solid fa-door-open",type:SafeRoomApp,restricted:false});
 });
-function lootBoxOpeningAllowed(box){
+function lootBoxOpeningAllowed(box,sheet,button){
   if(!game.user.isGM||box?.type!=="box")return false;
   const actor=box.parent;
-  if(!actor||actor.type!=="pc"&&actor.type!=="character")return false;
-  const d=data();
-  const personal=Object.values(d.players).find(space=>space.actorId===actor.id);
-  const allowedIds=[d.safeRoom.regionId,personal?.regionId].filter(Boolean);
-  if(!canvas.scene||!allowedIds.length)return false;
-  const regions=allowedIds.map(id=>canvas.scene.regions?.get(id)).filter(Boolean);
-  if(!regions.length)return false;
-  const tokens=canvas.tokens?.placeables?.filter(token=>token.actor?.id===actor.id||token.document?.actorId===actor.id)??[];
-  return tokens.some(token=>regions.some(region=>token.document.testInsideRegion(region)));
+  if(actor?.type!=="character")return false;
+  const sheetItem=sheet?.item??sheet?.document;
+  if(!sheetItem||sheetItem.id!==box.id||sheetItem.parent?.id!==actor.id)return false;
+  if(!actor.items?.get(box.id)||actor.items.get(box.id).id!==box.id)return false;
+  const sheetElement=sheet.element?.[0]??sheet.element;
+  return !!(sheetElement?.contains?.(button));
 }
-function installLootBoxRegionGate(){
+function installLootBoxItemSheetGate(){
   if(!game.user.isGM||document.body.dataset.dccSafeRoomLootGate==="true")return;
   document.body.dataset.dccSafeRoomLootGate="true";
   document.addEventListener("click",event=>{
     const button=event.target?.closest?.('[data-action="openBox"]');
     if(!button)return;
     const appElement=button.closest("[data-appid]");
-    const sheet=Object.values(ui.windows??{}).find(app=>app.element?.contains(button))??(appElement?ui.windows?.[appElement.dataset.appid]:null);
-    const box=sheet?.item;
-    if(box?.type==="box"&&lootBoxOpeningAllowed(box))return;
+    const sheet=Object.values(ui.windows??{}).find(app=>app.element?.contains?.(button))??(appElement?ui.windows?.[appElement.dataset.appid]:null);
+    const box=sheet?.item??sheet?.document;
+    if(lootBoxOpeningAllowed(box,sheet,button))return;
     event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
-    ui.notifications.warn(box?.type==="box"?"Loot boxes can only be opened while the linked crawler's token is inside the painted Safe Room Region or their assigned Personal Space Region on the active scene.":"Loot box location could not be verified. Open the box from its Actor sheet after selecting the correct active scene.");
+    ui.notifications.warn("Open this loot box from its own item sheet while it is stored in a character Actor's inventory.");
   },true);
 }
 Hooks.once("ready",()=>{
-  game.dccSafeRoom={open:()=>{app??=new SafeRoomApp();return app.render({force:true});},getData:data,saveData:save,version:"0.9.0"};
-  installLootBoxRegionGate();
+  game.dccSafeRoom={open:()=>{app??=new SafeRoomApp();return app.render({force:true});},getData:data,saveData:save,version:"0.10.0"};
+  installLootBoxItemSheetGate();
   game.keybindings.register(MODULE_ID,"open",{name:"Open Safe Room Manager",editable:[{key:"KeyR",modifiers:["CTRL","SHIFT"]}],onDown:()=>{game.dccSafeRoom.open();return true;},restricted:false});
   Hooks.on("dccSystemAI:lootForgeImported",(entries,payload)=>{
     if(!game.user.isGM||!Array.isArray(entries))return;
