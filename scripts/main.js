@@ -46,24 +46,24 @@ function defaultCatalog() {
 }
 function defaults() {
   return {
-    schemaVersion:3,
+    schemaVersion:4,
     campaign:{floor:1,safeRoomName:"Current Safe Room",personalSpaceUnlockFloor:3},
     safeRoom:{name:"Current Safe Room",gmNotes:"",facilities:[
       {id:foundry.utils.randomID(),name:"Bopca food service",notes:"GM-configured service."},
       {id:foundry.utils.randomID(),name:"Common-area entertainment",notes:"Shared screens and entertainment."},
       {id:foundry.utils.randomID(),name:"Rented magical beds",notes:"Availability and price set by GM."}
     ]},
-    players:{},requests:[],audit:[],catalog:defaultCatalog(),redeemedTicketIds:[]
+    players:{},requests:[],audit:[],catalog:defaultCatalog(),redeemedTicketIds:[],combatEvents:[]
   };
 }
 function migrate(d) {
   const base=defaults();
-  d.schemaVersion=3;
+  d.schemaVersion=4;
   d.campaign={...base.campaign,...(d.campaign??{})};
   d.safeRoom={...base.safeRoom,...(d.safeRoom??{})};
   d.players??={}; d.requests??=[]; d.audit??=[]; d.catalog??=base.catalog;
   for(const item of base.catalog)if(!d.catalog.some(existing=>existing.id===item.id))d.catalog.push(deep(item));
-  d.redeemedTicketIds??=[];
+  d.redeemedTicketIds??=[]; d.combatEvents??=[];
   for(const [id,s] of Object.entries(d.players)) {
     s.ownerId??=id; s.profile={className:"",raceName:"",notes:"",...(s.profile??{})}; s.rooms??=[]; s.installations??=[]; s.craftingTables??=[]; s.tickets??=[];
     s.resources={gold:0,personalSpaceCoupons:0,roomCoupons:0,craftingTableUpgradeCoupons:0,personalSpaceUpgradeTickets:0,...(s.resources??{})};
@@ -148,7 +148,7 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
       tickets,actors,players,characterActors,selectedActorId:selectedActor?.id??"",actorAnalysis,actorPathStatus,
       buildRules:game.dccSafeRoom?.characterBuilder?.rules,buildBenefits:game.dccSafeRoom?.characterBuilder?.benefits??[],
       buildDetriments:game.dccSafeRoom?.characterBuilder?.detriments??[],
-      apiVersion:api?"connected":"not-connected",redeemedTickets:d.redeemedTicketIds.length};
+      apiVersion:api?"connected":"not-connected",redeemedTickets:d.redeemedTicketIds.length,combatEvents:[...(d.combatEvents??[])].slice(-40).reverse()};
   }
   async _onRender(context,options){
     await super._onRender(context,options);
@@ -293,6 +293,42 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
 }
 
 let app;
+const COMBAT_SOCKET = "module.dcc-saferoom";
+async function recordCombatEvent(entry) {
+  if (!game.user.isGM) return;
+  const d = data();
+  d.combatEvents ??= [];
+  if (entry.messageId && d.combatEvents.some(e => e.messageId === entry.messageId)) return;
+  d.combatEvents.push({ id: foundry.utils.randomID(), at: now(), ...entry });
+  d.combatEvents = d.combatEvents.slice(-100);
+  await save(d);
+  if (app?.rendered) app.render({ force: true });
+}
+async function recordAttackMessage(message) {
+  if (!game.user.isGM || !message || message.flags?.["dcc-saferoom"]?.tracked) return;
+  const attackerUuid = message.getFlag("carl-rpg", "attackerUuid");
+  const targetUuids = message.getFlag("carl-rpg", "targetUuids") ?? [];
+  if (!attackerUuid && !targetUuids.length) return;
+  let attacker = null;
+  try { attacker = attackerUuid ? await fromUuid(attackerUuid) : null; } catch (_) {}
+  const targets = [];
+  for (const uuid of targetUuids) {
+    try {
+      const token = await fromUuid(uuid);
+      if (token) targets.push(token.name ?? token.actor?.name ?? uuid);
+    } catch (_) { targets.push(uuid); }
+  }
+  await recordCombatEvent({
+    kind: "attack",
+    messageId: message.id,
+    userName: game.users.get(message.author?.id)?.name ?? message.author?.name ?? "Unknown",
+    actorName: attacker?.name ?? message.speaker?.alias ?? "Unknown attacker",
+    targets,
+    targetCount: targets.length,
+    itemName: message.flavor ?? message.getFlag("carl-rpg", "skillName") ?? "Attack roll",
+    sceneName: canvas.scene?.name ?? ""
+  });
+}
 Hooks.once("init",()=>{
   game.settings.register(MODULE_ID,SETTING,{name:"DCC Safe Room data",scope:"world",config:false,type:Object,default:defaults()});
   game.settings.registerMenu(MODULE_ID,"manager",{name:"Safe Room Manager",label:"Open Manager",hint:"Manage Safe Rooms and Personal Spaces.",icon:"fa-solid fa-door-open",type:SafeRoomApp,restricted:false});
@@ -306,4 +342,25 @@ Hooks.once("ready",()=>{
   });
   Hooks.on("dccSystemAI:ready",()=>{app?.render({force:true});});
   Hooks.on("updateActor",(actor)=>{if(app?.rendered&&(!app._selectedCharacterActorId||app._selectedCharacterActorId===actor.id))app.render({force:true});});
+  game.socket.on(COMBAT_SOCKET, payload => {
+    if (!game.user.isGM || payload?.kind !== "target") return;
+    recordCombatEvent(payload).catch(notifyError);
+  });
+  Hooks.on("targetToken", (user, token, targeted) => {
+    if (!user || user.id !== game.user.id || !token) return;
+    const payload = {
+      kind: "target",
+      userName: user.name,
+      actorName: token.actor?.name ?? token.name ?? "Unknown token",
+      tokenName: token.name ?? token.actor?.name ?? "Unknown token",
+      sceneName: canvas.scene?.name ?? "",
+      targeted: !!targeted,
+      targets: [token.name ?? token.actor?.name ?? "Unknown token"]
+    };
+    if (game.user.isGM) recordCombatEvent(payload).catch(notifyError);
+    else game.socket.emit(COMBAT_SOCKET, payload);
+  });
+  Hooks.on("createChatMessage", message => {
+    if (game.user.isGM) recordAttackMessage(message).catch(notifyError);
+  });
 });
