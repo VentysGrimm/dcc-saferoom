@@ -46,7 +46,7 @@ function defaultCatalog() {
 }
 function defaults() {
   return {
-    schemaVersion:5,
+    schemaVersion:6,
     campaign:{floor:1,safeRoomName:"Current Safe Room",personalSpaceUnlockFloor:3},
     safeRoom:{name:"Current Safe Room",gmNotes:"",regionId:"",exitRegionId:"",facilities:[
       {id:foundry.utils.randomID(),name:"Bopca food service",notes:"GM-configured service."},
@@ -58,14 +58,16 @@ function defaults() {
 }
 function migrate(d) {
   const base=defaults();
-  d.schemaVersion=5;
+  d.schemaVersion=6;
   d.campaign={...base.campaign,...(d.campaign??{})};
   d.safeRoom={...base.safeRoom,...(d.safeRoom??{})};
   d.players??={}; d.requests??=[]; d.audit??=[]; d.catalog??=base.catalog;
   for(const item of base.catalog)if(!d.catalog.some(existing=>existing.id===item.id))d.catalog.push(deep(item));
   d.redeemedTicketIds??=[]; d.combatEvents??=[]; d.pendingStrikes??=[]; d.actorLocks??={};
   for(const [id,s] of Object.entries(d.players)) {
-    s.ownerId??=id; s.profile={className:"",raceName:"",notes:"",...(s.profile??{})}; s.rooms??=[]; s.installations??=[]; s.craftingTables??=[]; s.tickets??=[];
+    s.ownerId??=id; s.actorId??=""; s.profile={className:"",raceName:"",notes:"",...(s.profile??{})}; s.rooms??=[]; s.installations??=[]; s.craftingTables??=[]; s.tickets??=[];
+    for(const item of [...s.rooms,...s.installations,...s.craftingTables]){item.activities??=[];item.buffs??=[];}
+    for(const table of s.craftingTables)for(const upgrade of table.upgrades??[]){upgrade.activities??=[];upgrade.buffs??=[];}
     s.resources={gold:0,personalSpaceCoupons:0,roomCoupons:0,craftingTableUpgradeCoupons:0,personalSpaceUpgradeTickets:0,...(s.resources??{})};
   }
   return d;
@@ -73,8 +75,10 @@ function migrate(d) {
 function data(){return migrate(deep(game.settings.get(MODULE_ID,SETTING)??defaults()));}
 async function save(d){await game.settings.set(MODULE_ID,SETTING,migrate(d));return d;}
 function spaceFor(d,userId=game.user.id){
-  d.players[userId]??={ownerId:userId,name:"Personal Space",description:"",unlocked:false,level:1,rooms:[],installations:[],craftingTables:[],tickets:[],resources:{gold:0,personalSpaceCoupons:0,roomCoupons:0,craftingTableUpgradeCoupons:0,personalSpaceUpgradeTickets:0},gmNotes:"",profile:{className:"",raceName:"",notes:""}};
-  const s=d.players[userId];s.profile={className:"",raceName:"",notes:"",...(s.profile??{})};s.rooms??=[];s.installations??=[];s.craftingTables??=[];s.tickets??=[];
+  d.players[userId]??={ownerId:userId,actorId:"",name:"Personal Space",description:"",unlocked:false,level:1,rooms:[],installations:[],craftingTables:[],tickets:[],resources:{gold:0,personalSpaceCoupons:0,roomCoupons:0,craftingTableUpgradeCoupons:0,personalSpaceUpgradeTickets:0},gmNotes:"",profile:{className:"",raceName:"",notes:""}};
+  const s=d.players[userId];s.actorId??="";s.profile={className:"",raceName:"",notes:"",...(s.profile??{})};s.rooms??=[];s.installations??=[];s.craftingTables??=[];s.tickets??=[];
+  for(const item of [...s.rooms,...s.installations,...s.craftingTables]){item.activities??=[];item.buffs??=[];}
+  for(const table of s.craftingTables)for(const upgrade of table.upgrades??[]){upgrade.activities??=[];upgrade.buffs??=[];}
   s.resources={gold:0,personalSpaceCoupons:0,roomCoupons:0,craftingTableUpgradeCoupons:0,personalSpaceUpgradeTickets:0,...(s.resources??{})};
   return s;
 }
@@ -94,7 +98,7 @@ async function promptValue(title,initial=""){
   return value===null?null:String(value).trim();
 }
 function applyCatalogItem(space,item,source="GM approval",details={}) {
-  const entry={id:foundry.utils.randomID(),catalogId:item.id,name:item.name,category:item.category,description:details.description??item.description??"",source,installedAt:now(),floor:details.floor??null,merchant:details.merchant??null,tableId:details.tableId??null};
+  const entry={id:foundry.utils.randomID(),catalogId:item.id,name:item.name,category:item.category,description:details.description??item.description??"",source,installedAt:now(),floor:details.floor??null,merchant:details.merchant??null,tableId:details.tableId??null,activities:deep(item.activities??[]),buffs:deep(item.buffs??[])};
   if(item.kind==="room")space.rooms.push({...entry,roomType:item.category,level:details.level??1});
   else if(item.kind==="table")space.craftingTables.push({...entry,tableType:item.tableType??item.category,tableLevel:1,upgrades:[]});
   else if(item.kind==="tableUpgrade"){
@@ -113,6 +117,11 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
     actions:{
       saveSafeRoom:SafeRoomApp.prototype.saveSafeRoom,
       savePersonal:SafeRoomApp.prototype.savePersonal,
+      addSpaceActivity:SafeRoomApp.prototype.addSpaceActivity,
+      rollSpaceCheck:SafeRoomApp.prototype.rollSpaceCheck,
+      addSpaceBuff:SafeRoomApp.prototype.addSpaceBuff,
+      applySpaceBuff:SafeRoomApp.prototype.applySpaceBuff,
+      removeSpaceBuff:SafeRoomApp.prototype.removeSpaceBuff,
       unlockSpace:SafeRoomApp.prototype.unlockSpace,
       addFacility:SafeRoomApp.prototype.addFacility,
       requestUpgrade:SafeRoomApp.prototype.requestUpgrade,
@@ -130,8 +139,16 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
   };
   static PARTS={main:{template:`modules/${MODULE_ID}/templates/main.hbs`}};
   async _prepareContext(){
-    const d=data(),me=spaceFor(d);
+    const d=data();
+    const defaultOwnerId=game.user.isGM?(this._selectedSpaceOwnerId??Object.keys(d.players).find(id=>!game.users.get(id)?.isGM)??game.user.id):game.user.id;
+    const me=spaceFor(d,defaultOwnerId);
     const spaces=Object.entries(d.players).map(([userId,s])=>({...s,userId,ownerName:game.users.get(userId)?.name??userId}));
+    const spaceOwnerChoices=game.users.contents.filter(u=>!u.isGM).map(u=>({id:u.id,name:u.name,selected:u.id===defaultOwnerId}));
+    const spaceActorChoices=game.actors.contents.filter(a=>a.type==="pc"&&(game.user.isGM||a.testUserPermission(game.user,"OWNER"))).map(a=>({id:a.id,name:a.name,selected:a.id===me.actorId}));
+    const linkedActor=me.actorId?game.actors.get(me.actorId):null;
+    const linkedActorStats=linkedActor?Object.entries(linkedActor.system?.stats??{}).map(([key,stat])=>({key,label:stat.label??key.toUpperCase(),value:stat.value,mod:stat.mod})):[];
+    const decorateImprovement=item=>({...item,activities:(item.activities??[]).map(activity=>({...activity})),buffs:(item.buffs??[]).map(buff=>({...buff,appliedItemId:linkedActor?.items?.find(i=>i.getFlag(MODULE_ID,"spaceBuffId")===buff.id)?.id??""}))});
+    me.rooms=me.rooms.map(decorateImprovement);me.craftingTables=me.craftingTables.map(table=>({...decorateImprovement(table),upgrades:(table.upgrades??[]).map(decorateImprovement)}));me.installations=me.installations.map(decorateImprovement);
     const api=systemAI();
     const shops=api?.merchants?.getAll?.()??[];
     const loot=api?.loot?.getRecords?.()??[];
@@ -147,7 +164,7 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
     const actorPathStatus=game.settings.get(MODULE_ID,"actorFieldPaths")??{class:"system.class",race:"system.race"};
     const ck=String(me.profile.className||"").toLowerCase(),rk=String(me.profile.raceName||"").toLowerCase();
     const recommended=d.catalog.filter(x=>x.enabled&&Number(x.minFloor??1)<=Number(d.campaign.floor??1)&&((x.classTags||[]).some(t=>ck&&ck.includes(t))||(x.raceTags||[]).some(t=>rk&&rk.includes(t))));
-    return {isGM:game.user.isGM,campaign:d.campaign,safeRoom:d.safeRoom,personal:me,personalUnlocked:me.unlocked,
+    return {isGM:game.user.isGM,campaign:d.campaign,safeRoom:d.safeRoom,personal:me,personalUnlocked:me.unlocked,spaceOwnerChoices,spaceActorChoices,linkedActor:linkedActor?{id:linkedActor.id,name:linkedActor.name,type:linkedActor.type,uuid:linkedActor.uuid,items:linkedActor.items.contents.filter(i=>i.getFlag(MODULE_ID,"spaceBuffId")).map(i=>({id:i.id,name:i.name,description:i.system.description}))}:null,linkedActorStats,
       catalog:d.catalog.filter(x=>x.enabled&&Number(x.minFloor??1)<=Number(d.campaign.floor??1)),recommended,allCatalog:d.catalog,spaces,
       requests:d.requests.map(r=>({...r,pending:r.status==="pending"})),floor:d.campaign.floor,
       systemAIActive:!!api,shops:shops.filter(s=>s.status==="open"||game.user.isGM&&s.status!=="hidden"),
@@ -159,6 +176,7 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
   async _onRender(context,options){
     await super._onRender(context,options);
     this.element.querySelectorAll("[data-character-actor]").forEach(select=>select.addEventListener("change",()=>{this._selectedCharacterActorId=select.value||null;this.render({force:true});}));
+    this.element.querySelectorAll("[data-space-owner]").forEach(select=>select.addEventListener("change",()=>{this._selectedSpaceOwnerId=select.value||null;this.render({force:true});}));
     const buildForm=this.element.querySelector("[data-build-form]");
     if(buildForm)buildForm.addEventListener("submit",event=>{event.preventDefault();this.validateCharacterBuild(event,event.submitter??buildForm.querySelector("[data-action=validateCharacterBuild]"));});
     this.element.querySelectorAll("[data-tab]").forEach(button=>button.addEventListener("click",()=>{
@@ -190,12 +208,92 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
     await save(d);ui.notifications.info("Safe Room saved.");this.render({force:true});
   }
   async savePersonal(event,target){
-    const d=data(),s=spaceFor(d);
+    const d=data(),ownerId=game.user.isGM?(this._selectedSpaceOwnerId??game.user.id):game.user.id,s=spaceFor(d,ownerId);
     if(!s.unlocked&&!game.user.isGM)return ui.notifications.warn("Your Personal Space is locked.");
     const fd=new FormData(target.closest("form"));
     if(fd.has("personalName"))s.name=String(fd.get("personalName")||"Personal Space");if(fd.has("personalDescription"))s.description=String(fd.get("personalDescription")||"");
     if(fd.has("className")||fd.has("raceName")||fd.has("profileNotes"))s.profile={className:String(fd.get("className")??s.profile.className).trim(),raceName:String(fd.get("raceName")??s.profile.raceName).trim(),notes:String(fd.get("profileNotes")??s.profile.notes).trim()};
+    if(fd.has("actorId")){const actorId=String(fd.get("actorId")??"");const actor=actorId?game.actors.get(actorId):null;if(actor&&actor.type!=="pc")return ui.notifications.warn("Link a PC Actor to this Personal Space.");if(actor&&!game.user.isGM&&!actor.testUserPermission(game.user,"OWNER"))return ui.notifications.warn("You can only link an Actor you own.");s.actorId=actorId;}
     await save(d);ui.notifications.info("Personal Space saved.");this.render({force:true});
+  }
+  findSpaceImprovement(space,kind,id){
+    if(kind==="room")return space.rooms.find(x=>x.id===id);
+    if(kind==="table")return space.craftingTables.find(x=>x.id===id);
+    if(kind==="installation")return space.installations.find(x=>x.id===id);
+    if(kind==="tableUpgrade")for(const table of space.craftingTables){const found=(table.upgrades??[]).find(x=>x.id===id);if(found)return found;}
+    return null;
+  }
+  async addSpaceActivity(event,target){
+    if(!game.user.isGM)return;
+    const d=data(),ownerId=target.dataset.userId||this._selectedSpaceOwnerId||game.user.id,space=spaceFor(d,ownerId);
+    const item=this.findSpaceImprovement(space,target.dataset.kind,target.dataset.id);
+    if(!item)return ui.notifications.warn("Personal Space improvement not found.");
+    const name=await promptValue("Room activity / check name");if(!name)return;
+    const kind=String(await promptValue("Check type: skill, stat, or passive","skill")??"").toLowerCase();
+    if(!["skill","stat","passive"].includes(kind))return ui.notifications.warn("Check type must be skill, stat, or passive.");
+    let skillName="",statKey="",difficulty=null;
+    if(kind==="skill"){skillName=await promptValue("Required Skill or Spell name");if(!skillName)return;}
+    if(kind==="stat"){statKey=String(await promptValue("Stat key: str, dex, con, int, or cha","dex")??"").toLowerCase();if(!["str","dex","con","int","cha"].includes(statKey))return ui.notifications.warn("Unknown Stat key.");}
+    if(kind!=="passive"){const raw=await promptValue("Difficulty (leave blank for the DCC roll dialog default)","");if(raw===null)return;if(raw.trim()!==""){difficulty=Number(raw);if(!Number.isFinite(difficulty)||difficulty<0)return ui.notifications.warn("Difficulty must be a non-negative number.");}}
+    const tableTierBonus=target.dataset.kind==="table"?Math.max(0,Number(item.tableLevel)||1):0;
+    item.activities??=[];item.activities.push({id:foundry.utils.randomID(),name,kind,skillName,statKey,difficulty,tableTierBonus,description:""});
+    await save(d);this.render({force:true});
+  }
+  async rollSpaceCheck(event,target){
+    const d=data(),ownerId=target.dataset.userId||this._selectedSpaceOwnerId||game.user.id,space=spaceFor(d,ownerId);
+    const item=this.findSpaceImprovement(space,target.dataset.kind,target.dataset.id);
+    const activity=item?.activities?.find(x=>x.id===target.dataset.activityId);
+    if(!activity)return ui.notifications.warn("Room activity was not found.");
+    if(!space.actorId)return ui.notifications.warn("Link a PC Actor to this Personal Space first.");
+    const actor=game.actors.get(space.actorId);
+    if(!actor)return ui.notifications.warn("The linked Actor could not be found.");
+    if(!game.user.isGM&&!actor.testUserPermission(game.user,"OWNER"))return ui.notifications.warn("You do not own the linked Actor.");
+    if(activity.kind==="passive")return ui.notifications.info(activity.name+": Passive activities do not require a Skill Check.");
+    const dice=game.carlrpg?.CarlDice;
+    if(!dice)return ui.notifications.warn("The DCC system roll API is not available.");
+    if(activity.kind==="stat")return dice.rollStatCheck(actor,activity.statKey,{difficulty:activity.difficulty===null?null:Number(activity.difficulty),title:activity.name});
+    const normalize=value=>String(value??"").toLowerCase().replace(/[^a-z0-9]/g,"");
+    const skill=actor.items.find(i=>["skill","spell"].includes(i.type)&&normalize(i.name)===normalize(activity.skillName));
+    if(!skill)return ui.notifications.warn("The linked Actor does not have "+activity.skillName+" on its sheet.");
+    if(Number(activity.tableTierBonus)>0)ui.notifications.info("Add the crafting table tier bonus of +"+activity.tableTierBonus+" to the situational modifier in the DCC roll dialog.");
+    return dice.rollSkillCheck(actor,skill);
+  }
+  async addSpaceBuff(event,target){
+    if(!game.user.isGM)return;
+    const d=data(),ownerId=target.dataset.userId||this._selectedSpaceOwnerId||game.user.id,space=spaceFor(d,ownerId);
+    const item=this.findSpaceImprovement(space,target.dataset.kind,target.dataset.id);
+    if(!item)return ui.notifications.warn("Personal Space improvement not found.");
+    const name=await promptValue("Buff name");if(!name)return;
+    const targetType=String(await promptValue("Buff type: stat, skillRank, or resource","skillRank")??"");
+    if(!["stat","skillRank","resource"].includes(targetType))return ui.notifications.warn("Buff type must be stat, skillRank, or resource.");
+    const targetName=await promptValue(targetType==="stat"?"Stat key: str, dex, con, int, or cha":targetType==="resource"?"Resource: dr, move, step, hb.max, or mana.max":"Skill name");
+    if(!targetName)return;
+    if(targetType==="stat"&&!["str","dex","con","int","cha"].includes(targetName.toLowerCase()))return ui.notifications.warn("Unknown Stat key.");
+    if(targetType==="resource"&&!["dr","move","step","hb.max","mana.max"].includes(targetName))return ui.notifications.warn("Unsupported resource target.");
+    const value=await promptValue("Bonus value (number)","1");if(value===null)return;
+    if(!Number.isFinite(Number(value))||Number(value)===0)return ui.notifications.warn("Buff value must be a non-zero number.");
+    item.buffs??=[];item.buffs.push({id:foundry.utils.randomID(),name,targetType,target:targetName,mode:"add",value:String(value),description:"GM-configured Personal Space benefit."});
+    await save(d);this.render({force:true});
+  }
+  async applySpaceBuff(event,target){
+    if(!game.user.isGM)return;
+    const d=data(),ownerId=target.dataset.userId||this._selectedSpaceOwnerId||game.user.id,space=spaceFor(d,ownerId);
+    const improvement=this.findSpaceImprovement(space,target.dataset.kind,target.dataset.id);
+    const buff=improvement?.buffs?.find(x=>x.id===target.dataset.buffId);
+    const actor=space.actorId?game.actors.get(space.actorId):null;
+    if(!buff||!actor)return ui.notifications.warn("The buff or linked Actor could not be found.");
+    const existing=actor.items.find(i=>i.getFlag(MODULE_ID,"spaceBuffId")===buff.id&&i.getFlag(MODULE_ID,"spaceOwnerId")===ownerId);
+    if(existing)return ui.notifications.info("This Personal Space buff is already applied to the linked Actor.");
+    const description=foundry.utils.escapeHTML(buff.description||("Granted by "+improvement.name+"."));
+    const itemData={name:buff.name,type:"feature",img:"icons/svg/aura.svg",system:{description:"<p>"+description+"</p>",changes:[{id:foundry.utils.randomID(),label:buff.name,targetType:buff.targetType,target:buff.target,mode:buff.mode||"add",value:String(buff.value),conditions:[]}]},flags:{[MODULE_ID]:{spaceBuffId:buff.id,spaceOwnerId:ownerId,improvementId:improvement.id,improvementName:improvement.name}}};
+    try{const [created]=await actor.createEmbeddedDocuments("Item",[itemData]);if(created){ui.notifications.info(buff.name+" applied to "+actor.name+".");this.render({force:true});}}catch(error){notifyError(error);}
+  }
+  async removeSpaceBuff(event,target){
+    if(!game.user.isGM)return;
+    const actor=await fromUuid(target.dataset.actorUuid).catch(()=>null);
+    const item=actor?.items?.get(target.dataset.itemId);
+    if(!item||!item.getFlag(MODULE_ID,"spaceBuffId"))return ui.notifications.warn("Personal Space buff item not found.");
+    await item.delete();ui.notifications.info("Personal Space buff removed from "+actor.name+".");this.render({force:true});
   }
   async unlockSpace(event,target){
     if(!game.user.isGM)return;
