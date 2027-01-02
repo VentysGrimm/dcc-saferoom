@@ -1,4 +1,4 @@
-# DCC Safe Room & Personal Space — 1.5.0
+# DCC Safe Room & Personal Space — 1.7.0
 
 Foundry VTT v14 module for the Dungeon Crawler Carl system.
 
@@ -78,3 +78,11 @@ Live Foundry v14 testing is required to verify Region bounds, token document con
 - Detection is limited to DCC weapon attack cards carrying both system flags. Skill checks, spell checks, attack-bonus-only rolls, untargeted attacks and damage rolls do not trigger it.
 
 The implementation was checked against the DCC system's current public source, including `rolls-weapon-mixin.mjs` and `enhanced-attack-card.mjs`, and Foundry v14 Region/Token API documentation. A live Foundry session is still required to verify end-to-end behavior with the exact installed DCC system build and any combat/chat customizations.
+
+
+## Version 1.7.0 — Safe Room sheet routing and facility options
+
+- The DCC HUD GM Console Safe Room button now opens the module window directly on the Safe Room sheet instead of the Overview panel.
+- The public API supports `game.dccSafeRoom.open("safe")` to open the Safe Room panel directly; the default still opens Overview.
+- Shared Safe Room facilities now support type, tier, capacity, description/access rules and service/benefit details, plus editing, room creation, and upgrade creation. Existing resource ledger costs apply to shared facility upgrades.
+- Safe Room, Personal Space and Guild interfaces remain resizable and scrollable.
