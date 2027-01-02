@@ -1,23 +1,35 @@
-# DCC Safe Room & Personal Space — Rebuild 1.0.0
+# DCC Safe Room & Personal Space — 1.1.0
 
-Clean Foundry VTT v14 implementation for the Dungeon Crawler Carl system.
+Foundry VTT v14 module for the Dungeon Crawler Carl system.
 
-## DCC HUD integration
-When dcc-hud is active, this module registers a GM-only external interface with game.dccHud.registerInterface. The registration sets console:true, so Safe Room & Personal Space appears in the HUD GM Console under Module tools. The HUD owns the panel shell; this module owns the manager and campaign data. Standalone module menu and Ctrl+Shift+R remain available.
+## GM Console integration
+When DCC HUD is active, Safe Room registers a GM-only external interface with `game.dccHud.registerInterface` and `console: true`. It appears in the HUD GM Console. The module also provides its own Foundry settings menu and Ctrl+Shift+R keybinding.
 
-## Systems
-- Shared Safe Room facility catalogue.
-- Character-linked Personal Spaces.
-- Guild Room records.
-- Player upgrade requests and GM approval/rejection.
-- Shared resource balances and campaign floor settings.
-- Foundry Region assignment for Safe Room and outside locations.
-- Actor class/race analysis with configurable data paths and review-only facility suggestions.
-- Loot-box opening guard for the owning Actor item sheet while the owner token is inside a designated Safe Room or Personal Space Region.
-- Resizable manager with independently scrollable content.
+## Operational panels
+- **Overview:** campaign resource ledger, facility counts, activity log and integration status.
+- **Safe Room:** create, enable, disable and delete shared facilities.
+- **Personal Spaces:** create a space for a player character, assign its Foundry Region, add rooms and upgrades, and edit its resource balances.
+- **Guild Rooms:** create guild headquarters, add crawler members, rooms and upgrades.
+- **Requests:** submit player requests and approve or reject them as GM.
+- **Loot Forge:** read the DCC System AI loot board and award available records to crawler PCs through the System AI API. Loot Forge-generated records must first be imported to the System AI board.
+- **Merchants:** create System AI merchant records and add stock through the System AI merchant API.
+- **Character:** read configured Actor class/race/level paths and add review-only facility suggestions.
 
-## Rulebook references
-The character engine exposes Race 25 BP, Class 30 BP, up to 5 detriment bonus points per build, benefit costs Minor 1 / Moderate 2 / Major 3 / Extreme 4 / Epic 6, and Class Passive Skill limit 5. Full interactive custom-build editing remains a subsequent implementation stage.
+## DCC suite integrations
+- **DCC HUD:** GM Console interface registration.
+- **DCC Core:** module registry, compatibility check and event publication.
+- **DCC System AI:** Loot Board award operations and Merchant Directory / stock operations.
+- Safe Room changes publish the `saferoom.changed` DCC Core event when Core is available.
 
-## Compatibility and limitations
-Targets Foundry v14 and dungeon-crawler-carl system 2.0.0. Actor paths default to system.class, system.race and system.level; configure them to match the installed system schema. Suggested facilities do not grant character abilities. A live Foundry world test is still required; third-party item-sheet actions and Actor paths have not been verified against every system build.
+## Region-gated loot boxes
+The module intercepts the configured `data-action="openBox"` action for an Actor-owned Item of type `box`. The owning crawler token must be inside the campaign Safe Room Region or that Actor's assigned Personal Space Region. This is a compatibility-sensitive hook and still needs validation against the installed DCC item sheet.
+
+## Rulebook build references
+The character engine exposes the rulebook's custom build constants: Race 25 BP, Class 30 BP, maximum +5 detriment bonus points per build, benefit costs Minor 1 / Moderate 2 / Major 3 / Extreme 4 / Epic 6, and a Class Passive Skill limit of 5. The interactive custom race/class builder and automatic application of benefits are not implemented yet. Character suggestions are advisory and do not grant abilities.
+
+## Important implementation notes
+- Campaign resources and costs are GM-managed ledgers. Upgrade costs are entered by the GM; the module does not infer prices from the rulebook.
+- Adding an upgrade records its selected resource cost and description. It does not automatically create an Active Effect or alter an Actor's stats.
+- Merchant stock and purchases are managed by System AI; this module does not independently deduct undocumented Actor gold fields.
+- Actor paths default to `system.class`, `system.race` and `system.level`. Configure them to match the installed system schema.
+- Foundry runtime validation remains necessary, especially for item-sheet action compatibility and Region containment behavior.
