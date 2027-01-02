@@ -599,12 +599,20 @@ Hooks.once("ready",()=>{
   });
   Hooks.on("getSceneControlButtons",controls=>{
     if(!game.user.isGM)return;
-    const control=Array.isArray(controls)?controls.find(x=>x.name==="token"):controls?.token;
-    if(!control)return;
-    const tools=control.tools;
-    const tool={name:"dccSafeRoomManager",title:"Safe Room & Personal Space",icon:"fa-solid fa-door-open",button:true,onClick:()=>game.dccSafeRoom.open(),visible:true};
-    if(Array.isArray(tools)){if(!tools.some(x=>x.name===tool.name))tools.push(tool);}
-    else if(tools&&!tools[tool.name])tools[tool.name]=tool;
+    const tool={name:"dccSafeRoomManager",title:"Open Safe Room & Personal Space",icon:"fa-solid fa-door-open",button:true,onClick:()=>game.dccSafeRoom.open(),visible:true};
+    // Keep the quick-access tool in Token controls for existing workflows.
+    const tokenControl=Array.isArray(controls)?controls.find(x=>x.name==="token"):controls?.token;
+    if(tokenControl){
+      const tokenTools=tokenControl.tools;
+      if(Array.isArray(tokenTools)){if(!tokenTools.some(x=>x.name===tool.name))tokenTools.push({...tool});}
+      else if(tokenTools&&!tokenTools[tool.name])tokenTools[tool.name]={...tool};
+    }
+    // Add a dedicated GM-only control group to the scene HUD, so the manager
+    // is directly available without first opening the Token controls.
+    const group={name:"dccSafeRoom",title:"DCC Safe Room Manager",icon:"fa-solid fa-door-open",layer:"tokens",tools:[{...tool,name:"openManager"}]};
+    if(Array.isArray(controls)){
+      if(!controls.some(x=>x.name===group.name))controls.push(group);
+    }else if(controls&&!controls[group.name])controls[group.name]=group;
   });
   Hooks.on("dccSystemAI:lootForgeImported",(entries,payload)=>{
     if(!game.user.isGM||!Array.isArray(entries))return;
