@@ -1,8 +1,8 @@
 {
   "id": "dcc-saferoom",
   "title": "DCC Safe Room & Personal Space",
-  "description": "Foundry VTT v14 Safe Room management with functional facilities, Personal Spaces, Guild Rooms, requests, System AI loot and merchant integrations, and DCC Core / HUD support.",
-  "version": "1.1.0",
+  "description": "Foundry VTT v14 Safe Room management with Personal Space Active Effect modifiers, Guild Rooms, player requests, System AI loot and merchant integrations, and DCC Core / HUD support.",
+  "version": "1.2.0",
   "compatibility": {
     "minimum": "14",
     "verified": "14",
