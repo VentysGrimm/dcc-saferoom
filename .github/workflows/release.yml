@@ -1,0 +1,41 @@
+name: Package Foundry module
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "module.json"
+      - "scripts/**"
+      - "styles/**"
+      - "templates/**"
+      - "lang/**"
+      - "README.md"
+      - ".github/workflows/release.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read module version and build Foundry package
+        id: package
+        run: |
+          VERSION=$(node -p "require('./module.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          mkdir -p package/dcc-saferoom
+          cp module.json README.md package/dcc-saferoom/
+          cp -R scripts styles templates lang package/dcc-saferoom/
+          cd package
+          zip -qr ../dcc-saferoom.zip dcc-saferoom
+      - name: Publish module release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.package.outputs.version }}
+          name: DCC Safe Room v${{ steps.package.outputs.version }}
+          target_commitish: main
+          files: dcc-saferoom.zip
+          generate_release_notes: true
