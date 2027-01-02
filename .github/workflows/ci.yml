@@ -19,4 +19,4 @@ jobs:
         run: node -e "const m=require('./module.json'); if (!m.id || !m.version || !Array.isArray(m.esmodules)) process.exit(1); for (const f of [...m.esmodules, ...(m.styles || [])]) { const fs=require('fs'); if (!fs.existsSync(f)) throw new Error('Missing manifest file: '+f); }"
       - name: Check JavaScript syntax
         run: |
-          find . -type f \\( -name '*.js' -o -name '*.mjs' \\) -not -path './node_modules/*' -print0 | xargs -0 -r -n1 node --check
+          find . -type f \( -name '*.js' -o -name '*.mjs' \) -not -path './node_modules/*' -print0 | xargs -0 -r -n1 node --check
