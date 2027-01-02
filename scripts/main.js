@@ -113,7 +113,7 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
   static DEFAULT_OPTIONS={
     id:"dcc-saferoom",classes:["dcc-saferoom"],tag:"section",
     window:{title:"DCC | Safe Room & Personal Space",icon:"fa-solid fa-door-open",resizable:true},
-    position:{width:1040,height:820},
+    position:{width:1040,height:820,minWidth:420,minHeight:320},
     actions:{
       saveSafeRoom:SafeRoomApp.prototype.saveSafeRoom,
       savePersonal:SafeRoomApp.prototype.savePersonal,
