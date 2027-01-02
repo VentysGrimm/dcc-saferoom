@@ -2,7 +2,7 @@
   "id": "dcc-saferoom",
   "title": "DCC Safe Room & Personal Space",
   "description": "GM-assisted Safe Room and Personal Space management with fully resizable, scrollable module workspaces, Actor-linked checks and buffs, and loot-box opening restricted to its own item sheet and unlocked only inside a designated Safe Room or Personal Space Region.",
-  "version": "0.12.3",
+  "version": "0.12.4",
   "compatibility": {
     "minimum": "14",
     "verified": "14",
