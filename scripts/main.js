@@ -552,6 +552,7 @@ async function recordAttackMessage(message) {
 Hooks.once("init",()=>{
   game.settings.register(MODULE_ID,SETTING,{name:"DCC Safe Room data",scope:"world",config:false,type:Object,default:defaults()});
   game.settings.registerMenu(MODULE_ID,"manager",{name:"Safe Room Manager",label:"Open Manager",hint:"Manage Safe Rooms and Personal Spaces.",icon:"fa-solid fa-door-open",type:SafeRoomApp,restricted:false});
+  game.keybindings.register(MODULE_ID,"open",{name:"Open Safe Room Manager",editable:[{key:"KeyR",modifiers:["CTRL","SHIFT"]}],onDown:()=>{if(!game.dccSafeRoom?.open)return false;game.dccSafeRoom.open();return true;},restricted:false});
 });
 function lootBoxOpeningAllowed(box,sheet,button){
   if(!game.user.isGM||box?.type!=="box")return false;
@@ -593,7 +594,6 @@ function installLootBoxItemSheetGate(){
 Hooks.once("ready",()=>{
   game.dccSafeRoom={open:()=>{app??=new SafeRoomApp();return app.render({force:true});},getData:data,saveData:save,version:"0.12.3"};
   installLootBoxItemSheetGate();
-  game.keybindings.register(MODULE_ID,"open",{name:"Open Safe Room Manager",editable:[{key:"KeyR",modifiers:["CTRL","SHIFT"]}],onDown:()=>{game.dccSafeRoom.open();return true;},restricted:false});
   Hooks.on("getActorDirectoryEntryContext",(html,options)=>{
     options.push({name:"Open Safe Room & Personal Space",icon:'<i class="fa-solid fa-door-open"></i>',condition:()=>game.user.isGM,callback:()=>game.dccSafeRoom.open()});
   });
