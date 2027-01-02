@@ -33,3 +33,13 @@ The character engine exposes the rulebook's custom build constants: Race 25 BP, 
 - Merchant stock and purchases are managed by System AI; this module does not independently deduct undocumented Actor gold fields.
 - Actor paths default to `system.class`, `system.race` and `system.level`. Configure them to match the installed system schema.
 - Foundry runtime validation remains necessary, especially for item-sheet action compatibility and Region containment behavior.
+
+
+## Version 1.2.0 button wiring
+
+- Loot Board records are loaded asynchronously and normalized for award-button availability; merchant records support array or wrapped API responses.
+- Region selectors now retain the currently assigned Safe Room and Outside Region selections.
+- Personal Space managers can create a GM-defined Foundry Active Effect on the owning Actor from the new **Add Check / Buff** action. The GM supplies an exact `system.*` data path, modifier mode/value, and optional round duration. This uses Foundry Active Effects; whether a particular DCC check consumes the chosen data path depends on the DCC System data model.
+- Guild member names now render from each guild's own member list.
+
+Live Foundry v14 and DCC System AI integration testing is still required.
