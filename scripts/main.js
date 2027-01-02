@@ -594,6 +594,18 @@ Hooks.once("ready",()=>{
   game.dccSafeRoom={open:()=>{app??=new SafeRoomApp();return app.render({force:true});},getData:data,saveData:save,version:"0.11.0"};
   installLootBoxItemSheetGate();
   game.keybindings.register(MODULE_ID,"open",{name:"Open Safe Room Manager",editable:[{key:"KeyR",modifiers:["CTRL","SHIFT"]}],onDown:()=>{game.dccSafeRoom.open();return true;},restricted:false});
+  Hooks.on("getActorDirectoryEntryContext",(html,options)=>{
+    options.push({name:"Open Safe Room & Personal Space",icon:'<i class="fa-solid fa-door-open"></i>',condition:()=>game.user.isGM,callback:()=>game.dccSafeRoom.open()});
+  });
+  Hooks.on("getSceneControlButtons",controls=>{
+    if(!game.user.isGM)return;
+    const control=Array.isArray(controls)?controls.find(x=>x.name==="token"):controls?.token;
+    if(!control)return;
+    const tools=control.tools;
+    const tool={name:"dccSafeRoomManager",title:"Safe Room & Personal Space",icon:"fa-solid fa-door-open",button:true,onClick:()=>game.dccSafeRoom.open(),visible:true};
+    if(Array.isArray(tools)){if(!tools.some(x=>x.name===tool.name))tools.push(tool);}
+    else if(tools&&!tools[tool.name])tools[tool.name]=tool;
+  });
   Hooks.on("dccSystemAI:lootForgeImported",(entries,payload)=>{
     if(!game.user.isGM||!Array.isArray(entries))return;
     console.info(MODULE_ID+" | Loot Forge import detected; Personal Space tickets are available for redemption from the manager.");
