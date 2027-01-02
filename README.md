@@ -54,3 +54,15 @@ Live Foundry v14 and DCC System AI integration testing is still required.
 - Build drafts are stored in the module's world campaign settings.
 
 Live Foundry testing remains necessary, especially to confirm the DCC Actor field paths and the exact Active Effect keys used by system checks.
+
+
+## Version 1.4.0 — Protected Region declarations and three-strike rule
+
+- GM Settings now declares the campaign Safe Room Region, optional Outside / ejection destination Region, and a separate Region for each Personal Space.
+- Personal Space Region assignments can be set in GM Settings or from the Personal Spaces panel. These assignments are used by the loot-box gate and the strike ejection rule.
+- Added a GM-managed three-strike ledger per Actor. Select exactly one crawler token and use **Issue Strike** to record a reason. On the third strike, the selected token is moved outside the protected Safe Room or its owner's Personal Space Region.
+- The ejection routine first tries the declared Outside Region, then scene corners, and verifies that the token is no longer inside the protected Region. If no valid destination is found, it restores the original position and reports the failure.
+- GM can disable enforcement, reset a selected Actor's strikes, and choose whether successful ejection resets the counter. The threshold is fixed at three.
+- Strikes are deliberately GM-issued; this version does not infer combat, theft, or other misconduct automatically. That keeps enforcement tied to the table's interpretation of a strike.
+
+Live Foundry v14 testing is required to verify Region bounds, token document containment checks, and token movement in the installed system.
