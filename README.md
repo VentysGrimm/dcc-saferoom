@@ -43,3 +43,14 @@ The character engine exposes the rulebook's custom build constants: Race 25 BP, 
 - Guild member names now render from each guild's own member list.
 
 Live Foundry v14 and DCC System AI integration testing is still required.
+
+
+## Version 1.3.0 — Custom Race / Class Workshop
+
+- Added GM actions to create Race (25 BP) and Class (30 BP) drafts, add benefits, add detriments, remove entries, validate totals, and delete drafts.
+- Benefit tiers use the rulebook costs: Minor 1, Moderate 2, Major 3, Extreme 4, Epic 6 BP. The Character tab now displays example benefit categories by tier.
+- Detriments are capped at +5 BP per build. Stat penalties calculate 1 BP per 2 points of penalty; skill and other detriments require GM-assessed BP. Class Passive Skill benefits are capped at 5 BP.
+- Validated custom build names are included when matching Actor class/race values. Validation checks arithmetic and caps only; GM review is still required for theme, prerequisites, stacking, detriment severity, and final rules interpretation. The builder does not overwrite Actor class/race fields or automatically grant benefits.
+- Build drafts are stored in the module's world campaign settings.
+
+Live Foundry testing remains necessary, especially to confirm the DCC Actor field paths and the exact Active Effect keys used by system checks.
