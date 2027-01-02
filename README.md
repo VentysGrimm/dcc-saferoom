@@ -89,6 +89,10 @@ These are optional Personal Space features. A suggested room or facility does no
 - Track redeemed tickets and apply their value to the selected Personal Space's ticket balance.
 - Prevent the same Loot Forge ticket record from being redeemed more than once.
 
+## DCC HUD Integration
+
+When **Dungeon Crawler Carl HUD** (`dcc-hud`) is active, Safe Room & Personal Space registers a GM-only interface in the HUD's GM Console under **Module tools**. The interface provides a launch button for the full resizable Safe Room Manager. The standalone Foundry scene-control and module settings entry points remain available when the HUD is not installed.
+
 ## GM Oversight
 
 - Keep upgrade availability, costs, floor requirements, and approvals under GM control.
