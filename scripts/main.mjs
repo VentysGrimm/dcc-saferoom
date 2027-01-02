@@ -22,7 +22,7 @@ class SafeRoomApp extends foundry.applications.api.HandlebarsApplicationMixin(fo
  static PARTS={main:{template:"modules/dcc-saferoom/templates/main.hbs",scrollable:[".dccsr-content"]}};
  async _prepareContext(){const d=state(),a=actorNow(),engine=game.dccSafeRoom?.characterEngine;const regions=regionOptions();const lootAPI=game.dccSystemAI?.loot;const loot=lootAPI?.getRecords?.()??[];const merchantAPI=game.dccSystemAI?.merchants;const merchants=merchantAPI?.getAll?.()??[];return{
   isGM:game.user.isGM,actorName:a?.name??"No character selected",analysis:a?engine?.analyze(a):null,actorId:a?.id??"",
-  campaign:d.campaign,resources:d.resources,facilities:d.facilities,spaces:d.spaces.map(s=>({...s,regionName:regions.find(r=>r.id===s.regionId)?.name??"Not assigned",regions})),guilds:d.guilds.map(g=>({...g,memberNames:(g.members??[]).map(id=>game.actors.get(id)?.name??id)})),requests:d.requests,pending:d.requests.filter(r=>r.status==="pending"),audit:d.audit.slice(-20).reverse(),regions,
+  campaign:d.campaign,resources:d.resources,facilities:d.facilities,spaces:d.spaces.map(s=>({...s,regionName:regions.find(r=>r.id===s.regionId)?.name??"Not assigned",regions})),guilds:d.guilds.map(g=>({...g,memberNames:(g.members??[]).map(id=>game.actors.get(id)?.name??id)})),requests:d.requests.map(r=>({...r,isPending:r.status==="pending"})),pending:d.requests.filter(r=>r.status==="pending"),audit:d.audit.slice(-20).reverse(),regions,
   loot,lootConnected:!!lootAPI,merchants,merchantConnected:!!merchantAPI,coreConnected:!!game.dccCore,hudConnected:!!game.dccHud,systemAIConnected:!!game.dccSystemAI,
   actors:game.actors.contents.filter(isPC).map(x=>({id:x.id,name:x.name}))
  };}
