@@ -2,7 +2,7 @@
   "id": "dcc-saferoom",
   "title": "DCC Safe Room & Personal Space",
   "description": "Foundry VTT v14 Safe Room and Personal Space Region declarations, GM-approved random ejection on targeted attack rolls and player loot-box requests, three-strike enforcement, custom race/class workshop, Guild Rooms and DCC suite integrations.",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "compatibility": {
     "minimum": "14",
     "verified": "14",
