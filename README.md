@@ -1,6 +1,6 @@
 # DCC Safe Room & Personal Space
 
-A GM-assisted set of tools for managing Safe Rooms, Personal Spaces, character-related facilities, and upgrades in a Dungeon Crawler Carl campaign. The module application can be resized, adapts to narrower windows, and keeps each active workspace independently scrollable.
+A GM-assisted set of tools for managing Safe Rooms, Personal Spaces, character-related facilities, and upgrades in a Dungeon Crawler Carl campaign. All Safe Room module workspaces can be resized. The active workspace scrolls vertically, navigation scrolls horizontally when needed, and content adapts to narrower windows without forcing the entire application beyond its bounds.
 
 ## Safe Room Management
 
