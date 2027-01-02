@@ -1,4 +1,4 @@
-# DCC Safe Room & Personal Space — 1.1.0
+# DCC Safe Room & Personal Space — 1.5.0
 
 Foundry VTT v14 module for the Dungeon Crawler Carl system.
 
@@ -66,3 +66,15 @@ Live Foundry testing remains necessary, especially to confirm the DCC Actor fiel
 - Strikes are deliberately GM-issued; this version does not infer combat, theft, or other misconduct automatically. That keeps enforcement tied to the table's interpretation of a strike.
 
 Live Foundry v14 testing is required to verify Region bounds, token document containment checks, and token movement in the installed system.
+
+
+## Version 1.5.0 — Targeted attack detection and GM-approved random ejection
+
+- Uses the DCC system's actual attack-card flags: `dcc.isToHit` identifies weapon attack rolls and `dcc.hasTarget` confirms a target was selected and resolved on the attack card.
+- When the attacking token is inside the campaign Safe Room Region or its own Personal Space Region, the active GM is asked whether to eject the attacker.
+- The prompt identifies the attacker, target name and protected Region. No token moves unless the GM approves.
+- On approval, the attacker is moved once to a random, grid-snapped, unoccupied position outside all of that Actor's protected Regions. The destination is checked using Foundry v14 token containment test points and Region `testPoint` before the token is moved.
+- The action is written to the campaign audit log. The feature can be disabled in GM Settings.
+- Detection is limited to DCC weapon attack cards carrying both system flags. Skill checks, spell checks, attack-bonus-only rolls, untargeted attacks and damage rolls do not trigger it.
+
+The implementation was checked against the DCC system's current public source, including `rolls-weapon-mixin.mjs` and `enhanced-attack-card.mjs`, and Foundry v14 Region/Token API documentation. A live Foundry session is still required to verify end-to-end behavior with the exact installed DCC system build and any combat/chat customizations.
