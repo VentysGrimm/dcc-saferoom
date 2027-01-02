@@ -592,7 +592,7 @@ function installLootBoxItemSheetGate(){
   },true);
 }
 Hooks.once("ready",()=>{
-  game.dccSafeRoom={open:()=>{app??=new SafeRoomApp();return app.render({force:true});},getData:data,saveData:save,version:"0.12.3"};
+  game.dccSafeRoom={open:()=>{app??=new SafeRoomApp();return app.render({force:true});},getData:data,saveData:save,version:"0.12.4"};
   installLootBoxItemSheetGate();
   Hooks.on("getActorDirectoryEntryContext",(html,options)=>{
     options.push({name:"Open Safe Room & Personal Space",icon:'<i class="fa-solid fa-door-open"></i>',condition:()=>game.user.isGM,callback:()=>game.dccSafeRoom.open()});
