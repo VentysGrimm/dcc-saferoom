@@ -1,8 +1,8 @@
 {
   "id": "dcc-saferoom",
   "title": "DCC Safe Room & Personal Space",
-  "description": "GM-assisted Safe Room and Personal Space management with fully resizable, scrollable module workspaces, Actor-linked checks and buffs, and loot-box opening restricted to its own item sheet and unlocked only inside a designated Safe Room or Personal Space Region.",
-  "version": "0.13.0",
+  "description": "A clean Foundry VTT v14 rebuild for Safe Rooms, Personal Spaces, Guild Rooms and GM-approved upgrades, integrated with the DCC HUD GM Console.",
+  "version": "1.0.0",
   "compatibility": {
     "minimum": "14",
     "verified": "14",
@@ -14,34 +14,26 @@
     }
   ],
   "esmodules": [
-    "scripts/main.js",
-    "scripts/character-engine.js",
-    "scripts/core-bridge.js"
+    "scripts/character-engine.mjs",
+    "scripts/main.mjs"
   ],
   "styles": [
-    "styles/saferoom.css"
-  ],
-  "languages": [
-    {
-      "lang": "en",
-      "name": "English",
-      "path": "lang/en.json"
-    }
+    "styles/main.css"
   ],
   "relationships": {
     "systems": [
       {
-        "id": "carl-rpg",
+        "id": "dungeon-crawler-carl",
         "type": "system",
         "compatibility": {
-          "minimum": "0.5.0",
-          "verified": "0.5.0"
+          "minimum": "2.0.0",
+          "verified": "2.0.0"
         }
       }
     ],
     "recommends": [
       {
-        "id": "dcc-systemai",
+        "id": "dcc-hud",
         "type": "module"
       },
       {
@@ -49,7 +41,7 @@
         "type": "module"
       },
       {
-        "id": "dcc-hud",
+        "id": "dcc-systemai",
         "type": "module"
       }
     ]
