@@ -591,9 +591,35 @@ function installLootBoxItemSheetGate(){
     ui.notifications.warn("Open this loot box from its own item sheet while it is stored in a character Actor's inventory.");
   },true);
 }
+function connectToDccHud() {
+  if (!game.user.isGM || game.dccSafeRoomHudUnregister) return;
+  const hud = game.dccHud;
+  if (!hud || Number(hud.version) < 1 || typeof hud.registerInterface !== "function") return;
+  game.dccSafeRoomHudUnregister = hud.registerInterface({
+    id: MODULE_ID,
+    title: "Safe Room & Personal Space",
+    icon: "🚪",
+    order: 30,
+    roles: ["gm"],
+    console: true,
+    render(body) {
+      const description = document.createElement("p");
+      description.textContent = "Manage Safe Room rules, Personal Spaces, upgrade requests, resources, combat activity and loot-box access.";
+      const launch = document.createElement("button");
+      launch.type = "button";
+      launch.className = "dccsr-hud-launch";
+      launch.textContent = "Open Safe Room Manager";
+      launch.addEventListener("click", () => game.dccSafeRoom?.open());
+      body.replaceChildren(description, launch);
+    }
+  });
+}
+
 Hooks.once("ready",()=>{
-  game.dccSafeRoom={open:()=>{app??=new SafeRoomApp();return app.render({force:true});},getData:data,saveData:save,version:"0.12.5"};
+  game.dccSafeRoom={open:()=>{app??=new SafeRoomApp();return app.render({force:true});},getData:data,saveData:save,version:"0.13.0"};
   installLootBoxItemSheetGate();
+  connectToDccHud();
+  Hooks.once("dccHudReady", connectToDccHud);
   Hooks.on("getActorDirectoryEntryContext",(html,options)=>{
     options.push({name:"Open Safe Room & Personal Space",icon:'<i class="fa-solid fa-door-open"></i>',condition:()=>game.user.isGM,callback:()=>game.dccSafeRoom.open()});
   });
